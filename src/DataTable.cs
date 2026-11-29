@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 using static Noetic.Theme;
 
 namespace Noetic;
@@ -105,9 +106,23 @@ public sealed class DataTable<T> where T : class
                 ImGui.TableNextRow(ImGuiTableRowFlags.None, rowH);
                 ImGui.TableNextColumn();
                 var start = ImGui.GetCursorPos();
-                if (ImGui.Selectable($"##{_id}-{i}", ReferenceEquals(row, selected), ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowItemOverlap, new Vector2(0, rowH)))
+                var isSelected = ReferenceEquals(row, selected);
+                bool pressed;
+                using (ImRaii.PushColor(ImGuiCol.Header, 0u).Push(ImGuiCol.HeaderHovered, 0u).Push(ImGuiCol.HeaderActive, 0u))
+                {
+                    pressed = ImGui.Selectable($"##{_id}-{i}", isSelected, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowItemOverlap, new Vector2(0, rowH));
+                }
+                if (pressed)
                 {
                     clicked = row;
+                }
+                // Row highlight: a tinted fill plus an accent bar on the left edge (stronger when selected).
+                var hovered = ImGui.IsItemHovered();
+                if (isSelected || hovered)
+                {
+                    ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, isSelected ? AccentSoft : HoverFill);
+                    var min = ImGui.GetItemRectMin();
+                    ImGui.GetWindowDrawList().AddRectFilled(min, min + new Vector2(S(3), rowH), isSelected ? Accent : WithAlpha(Accent, 0.55f), S(2));
                 }
                 for (var c = 0; c < _columns.Length; c++)
                 {
