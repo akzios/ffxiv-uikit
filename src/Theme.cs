@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+
+namespace Noetic;
+
+// Color themes. Add new ones at the end (the value is stored in plugin configs).
+public enum AccentTheme
+{
+    Blurple,
+    Teal,
+    Blue,
+    Pink,
+}
+
+// Design tokens: dark surfaces with one accent color from the chosen theme. All colors are ImGui ABGR.
+public static class Theme
+{
+    public static uint Rgb(uint rgb, float alpha = 1f)
+    {
+        var r = (rgb >> 16) & 0xFF;
+        var g = (rgb >> 8) & 0xFF;
+        var b = rgb & 0xFF;
+        var a = (uint)Math.Clamp(MathF.Round(alpha * 255f), 0f, 255f);
+        return (a << 24) | (b << 16) | (g << 8) | r;
+    }
+
+    // surfaces
+    public static readonly uint Window = Rgb(0x0e141b);
+    public static readonly uint Nav = Rgb(0x0a0f15);
+    public static readonly uint Inset = Rgb(0x070a0f);      // search box, segmented track
+    public static readonly uint Frame = Rgb(0x161d26);
+    public static readonly uint FrameHover = Rgb(0x1c2530);
+    public static readonly uint FrameActive = Rgb(0x222d3a);
+    public static readonly uint Popup = Rgb(0x121922);
+    public static readonly uint HoverFill = Rgb(0xffffff, 0.05f);
+    public static readonly uint Stroke = Rgb(0xffffff, 0.08f);
+    public static readonly uint Stroke2 = Rgb(0xffffff, 0.16f);
+
+    // text
+    public static readonly uint Fg = Rgb(0xe8edf3);
+    public static readonly uint Muted = Rgb(0x8d99a8);
+    public static readonly uint Faint = Rgb(0x5b6775);
+
+    // accent: set by the chosen color theme; see Apply
+    public static AccentTheme Current { get; private set; } = AccentTheme.Blurple;
+    public static uint Accent { get; private set; }      // fills: toggles, primary buttons, active nav, bars
+    public static uint AccentHover { get; private set; }
+    public static uint AccentInk { get; private set; }   // text on an accent fill
+    public static uint AccentSoft { get; private set; }  // tinted backgrounds
+    public static uint AccentText { get; private set; }  // accent-colored text and thin lines on dark surfaces
+    public static uint AccentTextRgb { get; private set; } // same, as 0xRRGGBB (for the radar color settings)
+
+    static Theme() => Apply(AccentTheme.Blurple);
+
+    // Palette per theme: primary, hover/gradient end, ink on primary, text on dark.
+    public static (uint Primary, uint Hover, uint Ink, uint Text) Palette(AccentTheme t) => t switch
+    {
+        AccentTheme.Teal => (0x3ad8bd, 0x7cebd8, 0x06100e, 0x3ad8bd),
+        AccentTheme.Blue => (0x7f9cc6, 0xa9c0e0, 0x0b1220, 0xa9c0e0),
+        AccentTheme.Pink => (0xf49ac1, 0xffc0da, 0x2a0f1c, 0xf49ac1),
+        _ => (0x5865f2, 0x949bff, 0xffffff, 0x949bff),
+    };
+
+    public static void Apply(AccentTheme t)
+    {
+        var (primary, hover, ink, text) = Palette(t);
+        Current = t;
+        Accent = Rgb(primary);
+        AccentHover = Rgb(hover);
+        AccentInk = Rgb(ink);
+        AccentSoft = Rgb(primary, 0.14f);
+        AccentText = Rgb(text);
+        AccentTextRgb = text;
+    }
+
+    public static readonly uint Danger = Rgb(0xff5a46);
+    public static readonly uint Warn = Rgb(0xffb020);
+    public static readonly uint Safe = Rgb(0x55d273);
+    public static readonly uint Info = Rgb(0x5cc8f0); // sky, kept apart from the blue/violet accents
+
+    // controls
+    public static readonly uint Track = Rgb(0x2b333d);
+    public static readonly uint TrackHover = Rgb(0x343d48);
+    public static readonly uint Knob = Rgb(0xaeb7c2);
+
+    public static float S(float v) => v * ImGuiHelpers.GlobalScale;
+
+    // Same color with its alpha multiplied by `alpha` (0..1).
+    public static uint WithAlpha(uint color, float alpha)
+    {
+        var a = (uint)Math.Clamp(((color >> 24) & 0xFF) * alpha, 0f, 255f);
+        return (color & 0x00FFFFFFu) | (a << 24);
+    }
+
+    // Applies the current ImGui style alpha (reduced inside BeginDisabled) to a raw draw-list color.
+    public static uint Fade(uint color)
+    {
+        var alpha = ImGui.GetStyle().Alpha;
+        if (alpha >= 1f)
+        {
+            return color;
+        }
+        var a = (uint)(((color >> 24) & 0xFF) * alpha);
+        return (color & 0x00FFFFFFu) | (a << 24);
+    }
+}
+
+// Pushes the kit look for one window's contents. Dispose to pop everything that was pushed.
+public sealed class StyleScope : IDisposable
+{
+    private int _colors;
+    private int _vars;
+
+    public StyleScope(bool zeroWindowPadding = false)
+    {
+        Color(ImGuiCol.WindowBg, Theme.Window);
+        Color(ImGuiCol.ChildBg, 0u);
+        Color(ImGuiCol.PopupBg, Theme.Popup);
+        Color(ImGuiCol.Border, Theme.Stroke);
+        Color(ImGuiCol.BorderShadow, 0u);
+        Color(ImGuiCol.Text, Theme.Fg);
+        Color(ImGuiCol.TextDisabled, Theme.Faint);
+        Color(ImGuiCol.TitleBg, Theme.Nav);
+        Color(ImGuiCol.TitleBgActive, Theme.Nav);
+        Color(ImGuiCol.TitleBgCollapsed, Theme.Nav);
+        Color(ImGuiCol.FrameBg, Theme.Frame);
+        Color(ImGuiCol.FrameBgHovered, Theme.FrameHover);
+        Color(ImGuiCol.FrameBgActive, Theme.FrameActive);
+        Color(ImGuiCol.Button, Theme.Frame);
+        Color(ImGuiCol.ButtonHovered, Theme.FrameHover);
+        Color(ImGuiCol.ButtonActive, Theme.FrameActive);
+        Color(ImGuiCol.Header, Theme.Frame);
+        Color(ImGuiCol.HeaderHovered, Theme.FrameHover);
+        Color(ImGuiCol.HeaderActive, Theme.FrameActive);
+        Color(ImGuiCol.CheckMark, Theme.Accent);
+        Color(ImGuiCol.SliderGrab, Theme.Accent);
+        Color(ImGuiCol.SliderGrabActive, Theme.AccentHover);
+        Color(ImGuiCol.Separator, Theme.Stroke);
+        Color(ImGuiCol.SeparatorHovered, Theme.Stroke2);
+        Color(ImGuiCol.SeparatorActive, Theme.Accent);
+        Color(ImGuiCol.ScrollbarBg, 0u);
+        Color(ImGuiCol.ScrollbarGrab, Theme.Track);
+        Color(ImGuiCol.ScrollbarGrabHovered, Theme.TrackHover);
+        Color(ImGuiCol.ScrollbarGrabActive, Theme.Knob);
+        Color(ImGuiCol.TableBorderLight, Theme.Stroke);
+        Color(ImGuiCol.TableBorderStrong, Theme.Stroke);
+        Color(ImGuiCol.TableRowBg, 0u);
+        Color(ImGuiCol.TableRowBgAlt, Theme.Rgb(0xffffff, 0.02f));
+        Color(ImGuiCol.TableHeaderBg, Theme.Frame);
+        Color(ImGuiCol.Tab, Theme.Frame);
+        Color(ImGuiCol.TabHovered, Theme.FrameHover);
+        Color(ImGuiCol.TabActive, Theme.FrameActive);
+        Color(ImGuiCol.ResizeGrip, 0u);
+        Color(ImGuiCol.ResizeGripHovered, Theme.Stroke2);
+        Color(ImGuiCol.ResizeGripActive, Theme.Accent);
+        Color(ImGuiCol.TextSelectedBg, Theme.AccentSoft);
+        Color(ImGuiCol.NavHighlight, Theme.Accent);
+
+        Var(ImGuiStyleVar.WindowRounding, Theme.S(12f));
+        Var(ImGuiStyleVar.ChildRounding, Theme.S(10f));
+        Var(ImGuiStyleVar.FrameRounding, Theme.S(8f));
+        Var(ImGuiStyleVar.PopupRounding, Theme.S(10f));
+        Var(ImGuiStyleVar.GrabRounding, Theme.S(8f));
+        Var(ImGuiStyleVar.ScrollbarRounding, Theme.S(8f));
+        Var(ImGuiStyleVar.TabRounding, Theme.S(8f));
+        Var(ImGuiStyleVar.WindowBorderSize, 1f);
+        Var(ImGuiStyleVar.FrameBorderSize, 0f);
+        Var(ImGuiStyleVar.ScrollbarSize, Theme.S(10f));
+        Var(ImGuiStyleVar.GrabMinSize, Theme.S(12f));
+        Var(ImGuiStyleVar.FramePadding, new Vector2(Theme.S(10f), Theme.S(6f)));
+        Var(ImGuiStyleVar.ItemSpacing, new Vector2(Theme.S(8f), Theme.S(8f)));
+        Var(ImGuiStyleVar.WindowPadding, zeroWindowPadding ? Vector2.Zero : new Vector2(Theme.S(16f), Theme.S(14f)));
+    }
+
+    private void Color(ImGuiCol idx, uint col)
+    {
+        ImGui.PushStyleColor(idx, col);
+        ++_colors;
+    }
+
+    private void Var(ImGuiStyleVar idx, float v)
+    {
+        ImGui.PushStyleVar(idx, v);
+        ++_vars;
+    }
+
+    private void Var(ImGuiStyleVar idx, Vector2 v)
+    {
+        ImGui.PushStyleVar(idx, v);
+        ++_vars;
+    }
+
+    public void Dispose()
+    {
+        if (_vars > 0)
+        {
+            ImGui.PopStyleVar(_vars);
+            _vars = 0;
+        }
+        if (_colors > 0)
+        {
+            ImGui.PopStyleColor(_colors);
+            _colors = 0;
+        }
+    }
+}

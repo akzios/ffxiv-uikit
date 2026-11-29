@@ -1,0 +1,43 @@
+# ffxiv-uikit
+
+**Noetic**, the shared UI kit for akzios FFXIV (Dalamud) plugins such as Foresight and Ledger: a dark, minimal look
+with one accent color, built on Dalamud's ImGui bindings.
+
+## What's inside
+
+| File | What it gives you |
+|---|---|
+| `src/Theme.cs` | Design tokens (surfaces, text, status colors), color themes (`AccentTheme`: Blurple, Teal, Steel blue, Pastel pink) and `StyleScope`, which applies the look to a window. |
+| `src/Fonts.cs` | Inter, Space Grotesk and IBM Plex Mono as Dalamud font handles (`Fonts.PushBody()`, `PushHeading()`, ...). |
+| `src/Ui.cs` | Components: settings rows, toggles, sliders, segmented controls, buttons, chips, sidebar navigation, collapsible sections, theme picker. |
+| `src/Kit.cs` | `Kit.Init(pluginInterface)`: call once at plugin start. |
+| `fonts/` | The typefaces and their SIL Open Font License files. |
+
+## Use it in a plugin
+
+1. Add the repo as a submodule: `git submodule add https://github.com/akzios/ffxiv-uikit.git ffxiv-uikit`
+2. Import it in the plugin's `.csproj`: `<Import Project="..\ffxiv-uikit\Noetic.props" />`
+   The sources compile into the plugin's own DLL, and the font licenses are copied to `licenses/`.
+3. At startup:
+   ```csharp
+   Noetic.Kit.Init(pluginInterface);
+   Noetic.Fonts.Instance = new Noetic.Fonts(pluginInterface.UiBuilder.FontAtlas);
+   Noetic.Theme.Apply(config.Theme); // the user's chosen color theme
+   ```
+4. Draw a window with the look:
+   ```csharp
+   using var style = new Noetic.StyleScope();
+   using var font = Noetic.Fonts.PushBody();
+   Noetic.Ui.Toggle("##x", ref enabled);
+   ```
+
+In CI, check out submodules (`actions/checkout` with `submodules: true`).
+
+## Rules
+
+- No plugin-specific code here (no logos, settings data or game logic). Each plugin keeps its own.
+- Add new color themes at the end of `AccentTheme`: plugins store the value in their configs.
+
+## License
+
+MIT for the code. The fonts are under the SIL Open Font License 1.1 (see `fonts/OFL-*.txt`).
