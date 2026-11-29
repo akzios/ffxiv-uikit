@@ -105,7 +105,7 @@ public sealed class DataTable<T> where T : class
                 ImGui.TableNextRow(ImGuiTableRowFlags.None, rowH);
                 ImGui.TableNextColumn();
                 var start = ImGui.GetCursorPos();
-                if (ImGui.Selectable($"##{_id}-{i}", ReferenceEquals(row, selected), ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowOverlap, new Vector2(0, rowH)))
+                if (ImGui.Selectable($"##{_id}-{i}", ReferenceEquals(row, selected), ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowItemOverlap, new Vector2(0, rowH)))
                 {
                     clicked = row;
                 }
