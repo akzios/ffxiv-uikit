@@ -53,6 +53,33 @@ public static class Ui
         }
     }
 
+    // ---------- states ----------
+
+    // A centered message for an empty, loading or failed view: a title and one line of explanation.
+    public static void EmptyState(string title, string body)
+    {
+        var avail = ImGui.GetContentRegionAvail();
+        float w;
+        using (Fonts.PushHeading())
+        {
+            w = ImGui.CalcTextSize(title).X;
+        }
+        var bodyW = MathF.Min(ImGui.CalcTextSize(body).X, avail.X * 0.8f);
+        var top = ImGui.GetCursorPosY() + MathF.Max(S(24), avail.Y * 0.3f);
+        ImGui.SetCursorPosY(top);
+        using (Fonts.PushHeading())
+        {
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (avail.X - w) * 0.5f));
+            Text(title, Fg);
+        }
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (avail.X - bodyW) * 0.5f));
+        using (ImRaii.TextWrapPos(ImGui.GetCursorPosX() + bodyW))
+        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
+        {
+            ImGui.TextUnformatted(body);
+        }
+    }
+
     // ---------- setting rows ----------
     // A rows table: label + description on the left, control right-aligned in a fixed column.
 
