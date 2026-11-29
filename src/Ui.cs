@@ -260,7 +260,8 @@ public static class Ui
         return changed;
     }
 
-    // A dropdown where any number of options can be ticked. Nothing ticked means "all" (shown as `allLabel`).
+    // A dropdown where any number of options can be ticked (a check mark on the right, no checkboxes). Nothing ticked
+    // means "all" (shown as `allLabel`).
     // The popup stays open while ticking; returns true when the selection changed.
     public static bool MultiSelect(string id, string[] options, bool[] selected, string allLabel, float width)
     {
@@ -288,11 +289,25 @@ public static class Ui
                 }
                 ImGui.Separator();
             }
+            var check = FontAwesomeIcon.Check.ToIconString();
             for (var i = 0; i < options.Length; ++i)
             {
-                if (ImGui.Checkbox($"{options[i]}##{id}-{i}", ref selected[i]))
+                // A plain row; a ticked option gets a small accent check mark on the right.
+                var pos = ImGui.GetCursorScreenPos();
+                var w = ImGui.GetContentRegionAvail().X;
+                if (ImGui.Selectable($"{options[i]}##{id}-{i}", false, ImGuiSelectableFlags.DontClosePopups))
                 {
+                    selected[i] = !selected[i];
                     changed = true;
+                }
+                if (selected[i])
+                {
+                    var lineH = ImGui.GetTextLineHeight();
+                    using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+                    {
+                        var size = ImGui.CalcTextSize(check);
+                        ImGui.GetWindowDrawList().AddText(new(pos.X + w - size.X - S(4), pos.Y + (lineH - size.Y) * 0.5f), Fade(AccentText), check);
+                    }
                 }
             }
             ImGui.EndCombo();
