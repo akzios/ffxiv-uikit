@@ -289,30 +289,40 @@ public static class Ui
                 }
                 ImGui.Separator();
             }
-            var check = FontAwesomeIcon.Check.ToIconString();
             for (var i = 0; i < options.Length; ++i)
             {
-                // A plain row; a ticked option gets a small accent check mark on the right.
-                var pos = ImGui.GetCursorScreenPos();
-                var w = ImGui.GetContentRegionAvail().X;
-                if (ImGui.Selectable($"{options[i]}##{id}-{i}", false, ImGuiSelectableFlags.DontClosePopups))
+                if (CheckRow($"{options[i]}##{id}-{i}", ref selected[i]))
                 {
-                    selected[i] = !selected[i];
                     changed = true;
-                }
-                if (selected[i])
-                {
-                    var lineH = ImGui.GetTextLineHeight();
-                    using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
-                    {
-                        var size = ImGui.CalcTextSize(check);
-                        ImGui.GetWindowDrawList().AddText(new(pos.X + w - size.X - S(4), pos.Y + (lineH - size.Y) * 0.5f), Fade(AccentText), check);
-                    }
                 }
             }
             ImGui.EndCombo();
         }
         return changed;
+    }
+
+    // A full-width row that toggles `value` on click and shows a small accent check mark on the right when on.
+    // Plain text otherwise (no checkbox square). Keeps a surrounding popup open.
+    public static bool CheckRow(string label, ref bool value)
+    {
+        var pos = ImGui.GetCursorScreenPos();
+        var w = ImGui.GetContentRegionAvail().X;
+        var clicked = ImGui.Selectable(label, false, ImGuiSelectableFlags.DontClosePopups);
+        if (clicked)
+        {
+            value = !value;
+        }
+        if (value)
+        {
+            var check = FontAwesomeIcon.Check.ToIconString();
+            var lineH = ImGui.GetTextLineHeight();
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                var size = ImGui.CalcTextSize(check);
+                ImGui.GetWindowDrawList().AddText(new(pos.X + w - size.X - S(4), pos.Y + (lineH - size.Y) * 0.5f), Fade(AccentText), check);
+            }
+        }
+        return clicked;
     }
 
     public static float ColorWidth => S(30);

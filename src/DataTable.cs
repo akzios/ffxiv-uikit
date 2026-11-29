@@ -32,6 +32,9 @@ public sealed class DataTable<T> where T : class
 
     public float RowHeight { get; init; } = 34f; // unscaled
 
+    // Horizontal lines between rows. Off gives a cleaner list where rows are separated by spacing and the hover bar.
+    public bool RowLines { get; init; } = true;
+
     public DataTable(string id, params Column[] columns)
     {
         _id = id;
@@ -49,8 +52,8 @@ public sealed class DataTable<T> where T : class
     // Draws the table filling `size` (0 = available space). Returns the row clicked this frame, if any.
     public T? Draw(IReadOnlyList<T> rows, T? selected, Vector2 size = default)
     {
-        const ImGuiTableFlags flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.Sortable
-            | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX;
+        var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.Sortable | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX
+            | (RowLines ? ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg : ImGuiTableFlags.None);
         if (!ImGui.BeginTable(_id, _columns.Length, flags, size))
         {
             return null;
