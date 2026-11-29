@@ -44,6 +44,16 @@ In CI, check out submodules (`actions/checkout` with `submodules: true`).
 - No plugin-specific code here (no logos, settings data or game logic). Each plugin keeps its own.
 - Add new color themes at the end of `AccentTheme`: plugins store the value in their configs.
 
+## Control rules
+
+- Every control on a toolbar or title row is `Ui.ControlHeight` tall, whatever font is pushed: `Button`,
+  `DangerButton`, `IconButton(id, icon)` (square), `SearchBox`, `Combo`, `MultiSelect`, `Segmented`, `FilterChip`,
+  `TextButton`, `SwitchLabel`. Text after a control uses `AlignToControl`; a caption that starts a row uses `RowLabel`.
+- `SmallButton` (`SmallButtonHeight`) is only for inline actions inside a panel, such as a row of links.
+- One `primary` button per view or dialog, for its main action. Other actions are plain `Button`s, link-like ones
+  `TextButton`s, destructive ones `DangerButton`s.
+- Gaps come from `Space`: `Sm` between related controls, `Lg` between groups and between cards.
+
 ## License
 
 MIT for the code. The fonts are under the SIL Open Font License 1.1 (see `fonts/OFL-*.txt`).

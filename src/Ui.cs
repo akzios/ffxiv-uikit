@@ -88,8 +88,9 @@ public static class Ui
         }
     }
 
-    // Height shared by every control that sits on a toolbar row: Button, SearchBox, Combo, MultiSelect, Segmented,
-    // FilterChip, TextButton and SwitchLabel are all this tall, so a row of them lines up without nudging.
+    // Height shared by every control that sits on a toolbar or title row: Button, DangerButton, IconButton (square),
+    // SearchBox, Combo, MultiSelect, Segmented, FilterChip, TextButton, SwitchLabel and RowLabel are all this tall, in
+    // any font, so a row of them lines up without nudging. Only SmallButton is shorter (see SmallButtonHeight).
     public static float ControlHeight
     {
         get
@@ -102,9 +103,25 @@ public static class Ui
     }
 
     // After SameLine on a toolbar row: moves the cursor down so a line of text in the current font is centred on the
-    // row's controls.
+    // row's controls. For text that starts a row (before the controls), use RowLabel instead.
     public static void AlignToControl()
         => ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Max(0f, (ControlHeight - ImGui.GetTextLineHeight()) * 0.5f));
+
+    // A plain label that occupies a full row height (default ControlHeight; pass SmallButtonHeight for a row of small
+    // buttons) with its text centred on it, followed by SameLine with the small gap. For a caption that starts a row of
+    // controls ("Open in"), so the controls after it keep the row's top edge.
+    public static void RowLabel(string text, uint color, float rowHeight = 0f)
+    {
+        var h = rowHeight > 0f ? rowHeight : ControlHeight;
+        var p = ImGui.GetCursorScreenPos();
+        var size = ImGui.CalcTextSize(text);
+        ImGui.GetWindowDrawList().AddText(new Vector2(p.X, p.Y + MathF.Max(0f, (h - size.Y) * 0.5f)), Fade(color), text);
+        ImGui.Dummy(new Vector2(size.X, h));
+        ImGui.SameLine(0, S(Space.Sm));
+    }
+
+    // Vertical frame padding that makes a framed widget in the current font exactly ControlHeight tall.
+    private static float ControlPadY() => MathF.Max(0f, (ControlHeight - ImGui.GetTextLineHeight()) * 0.5f);
 
     // Ends a toolbar row: a muted count or summary, right-aligned on the same line. The row then leaves the standard
     // 8 px gap below (plain ItemSpacing), so the content under it needs no extra spacing.
@@ -314,9 +331,8 @@ public static class Ui
         var changed = false;
         using var font = Fonts.PushStrong();
         var dl = ImGui.GetWindowDrawList();
-        var lineH = ImGui.GetTextLineHeight();
-        var innerH = lineH + S(8);
-        var h = innerH + S(6); // = ControlHeight
+        var h = ControlHeight;
+        var innerH = h - S(6); // the selected segment, inset 3 px on every side
         var p = ImGui.GetCursorScreenPos();
         var total = SegmentedWidth(options);
         dl.AddRectFilled(p, p + new Vector2(total, h), Fade(Inset), S(8));
@@ -360,7 +376,7 @@ public static class Ui
     {
         var changed = false;
         ImGui.SetNextItemWidth(width);
-        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), S(7)));
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), ControlPadY()));
         var preview = index >= 0 && index < options.Length ? options[index] : "";
         if (ImGui.BeginCombo(id, preview))
         {
@@ -395,7 +411,7 @@ public static class Ui
         var preview = count == 0 ? allLabel : count == 1 ? options[first] : $"{count} selected";
         var changed = false;
         ImGui.SetNextItemWidth(width);
-        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), S(7)));
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), ControlPadY()));
         if (ImGui.BeginCombo(id, preview, ImGuiComboFlags.HeightLarge))
         {
             if (count > 0)
@@ -521,26 +537,28 @@ public static class Ui
         return changed;
     }
 
+    // The standard button, ControlHeight tall. `primary` (accent fill) is for the one main action of a view or dialog;
+    // every other action is a plain Button, a link-like one a TextButton, a destructive one a DangerButton.
     public static bool Button(string label, bool primary = false, float width = 0f)
     {
-        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(14), S(7)));
+        using var font = Fonts.PushStrong();
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(14), ControlPadY()));
         using var c1 = ImRaii.PushColor(ImGuiCol.Button, primary ? Accent : Frame);
         using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, primary ? AccentHover : FrameHover);
         using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, primary ? Accent : FrameActive);
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, primary ? AccentInk : Fg);
-        using var font = Fonts.PushStrong();
         return ImGui.Button(label, new(width, 0));
     }
 
     // A destructive action: same size as Button, tinted with the danger color.
     public static bool DangerButton(string label, float width = 0f)
     {
-        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(14), S(7)));
+        using var font = Fonts.PushStrong();
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(14), ControlPadY()));
         using var c1 = ImRaii.PushColor(ImGuiCol.Button, WithAlpha(Danger, 0.16f));
         using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, WithAlpha(Danger, 0.28f));
         using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, WithAlpha(Danger, 0.38f));
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, Danger);
-        using var font = Fonts.PushStrong();
         return ImGui.Button(label, new(width, 0));
     }
 
@@ -566,6 +584,21 @@ public static class Ui
         return clicked;
     }
 
+    // Height of a SmallButton: one SmallStrong line plus 2 px above and below.
+    public static float SmallButtonHeight
+    {
+        get
+        {
+            using (Fonts.PushSmallStrong())
+            {
+                return ImGui.GetTextLineHeight() + S(4);
+            }
+        }
+    }
+
+    // A compact accent-text button for inline actions inside a panel or card, in a run of small text ("Open in"
+    // links, Retry under an error). Never on a toolbar or title row: use Button there. A row of them that starts with a
+    // caption uses RowLabel(text, color, SmallButtonHeight).
     public static bool SmallButton(string label)
     {
         using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(8), S(2)));
@@ -580,7 +613,7 @@ public static class Ui
     public static bool SearchBox(string id, ref string text, string hint, float width)
     {
         ImGui.SetNextItemWidth(width);
-        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), S(7)));
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), ControlPadY()));
         using var c1 = ImRaii.PushColor(ImGuiCol.FrameBg, Inset);
         using var c2 = ImRaii.PushColor(ImGuiCol.FrameBgHovered, Inset);
         using var c3 = ImRaii.PushColor(ImGuiCol.FrameBgActive, Inset);
@@ -648,6 +681,16 @@ public static class Ui
             dl.AddText(new(p.X + S(40), p.Y + (h - tsz.Y) * 0.5f), fg, label);
         }
         return clicked;
+    }
+
+    // Width of the ThemePicker (for a right-aligned settings row).
+    public static float ThemePickerWidth
+    {
+        get
+        {
+            var n = Enum.GetValues<AccentTheme>().Length;
+            return n * S(34) + (n - 1) * S(12);
+        }
     }
 
     // Color theme picker: one swatch per theme (primary color with a ring when selected); returns true when changed.
@@ -729,6 +772,10 @@ public static class Ui
         return clicked;
     }
 
+    // A square icon button of ControlHeight: close, refresh and other icon actions on toolbars, title rows and panels.
+    public static bool IconButton(string id, FontAwesomeIcon icon) => IconButton(id, icon, ControlHeight);
+
+    // A square icon button of `size` (scaled). Prefer the ControlHeight overload.
     public static bool IconButton(string id, FontAwesomeIcon icon, float size)
     {
         var p = ImGui.GetCursorScreenPos();
@@ -741,13 +788,13 @@ public static class Ui
         var dl = ImGui.GetWindowDrawList();
         if (hovered)
         {
-            dl.AddRectFilled(p, p + new Vector2(size, size), HoverFill, S(8));
+            dl.AddRectFilled(p, p + new Vector2(size, size), Fade(HoverFill), S(8));
         }
         var text = icon.ToIconString();
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
         {
             var ts = ImGui.CalcTextSize(text);
-            dl.AddText(p + (new Vector2(size, size) - ts) * 0.5f, hovered ? Fg : Muted, text);
+            dl.AddText(p + (new Vector2(size, size) - ts) * 0.5f, Fade(hovered ? Fg : Muted), text);
         }
         return clicked;
     }
