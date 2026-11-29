@@ -7,9 +7,15 @@ with one accent color, built on Dalamud's ImGui bindings.
 
 | File | What it gives you |
 |---|---|
-| `src/Theme.cs` | Design tokens (surfaces, text, status colors), color themes (`AccentTheme`: Blurple, Teal, Steel blue, Pastel pink) and `StyleScope`, which applies the look to a window. |
-| `src/Fonts.cs` | Inter, Space Grotesk and IBM Plex Mono as Dalamud font handles (`Fonts.PushBody()`, `PushHeading()`, ...). |
-| `src/Ui.cs` | Components: settings rows, toggles, sliders, segmented controls, buttons, chips, sidebar navigation, collapsible sections, theme picker. |
+| `src/Theme.cs` | Design tokens (surfaces, text, status colors), the spacing scale (`Space`: 4, 8, 12, 16, 24), semantic `Tone`s, color themes (`AccentTheme`: Blurple, Teal, Steel blue, Pastel pink) and `StyleScope`, which applies the look to a window. |
+| `src/Fonts.cs` | Inter, Space Grotesk and IBM Plex Mono as Dalamud font handles (`Fonts.PushBody()`, `PushHeading()`, `PushMono()`, `PushMonoLarge()`, ...). |
+| `src/Ui.cs` | Components: page header, section labels, `Gap`, toolbar helpers (`ControlHeight`, `ToolbarSummary`, `TextButton`, `SwitchLabel`), settings rows, toggles, sliders, segmented controls, buttons (incl. `DangerButton`), filter chips, sidebar navigation, collapsible sections, theme picker, `Fit`. |
+| `src/Card.cs` | `Card` (the one container, with an optional title row and action), `StatCard` (label, big mono value, unit, lines, progress) and `Callout` (info / warn / danger box). |
+| `src/Badges.cs` | `Badge` (tinted status pill) and `Badge.Dot` (status dot). |
+| `src/KeyValue.cs` | Label / value lists for detail panels and diagnostics. |
+| `src/DataTable.cs` | Virtualized sortable selectable table for long lists, with an in-table empty state; `TableStyle`, the shared header look. |
+| `src/SimpleTable.cs` | Small static tables inside panels and tooltips, same look as `DataTable`. |
+| `src/Charts.cs` | `Sparkline`, `PairedBars`, `StackedArea`, `Meter` and legend items, drawn with the draw list in kit tokens. |
 | `src/Kit.cs` | `Kit.Init(pluginInterface)`: call once at plugin start. |
 | `fonts/` | The typefaces and their SIL Open Font License files. |
 

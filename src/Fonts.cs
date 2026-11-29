@@ -22,6 +22,7 @@ public sealed class Fonts : IDisposable
     public readonly IFontHandle Small;
     public readonly IFontHandle SmallStrong;
     public readonly IFontHandle Mono;
+    public readonly IFontHandle MonoLarge; // the big figure of a stat card
     public readonly IFontHandle Heading;
     public readonly IFontHandle Title;
 
@@ -38,6 +39,7 @@ public sealed class Fonts : IDisposable
         Small = Create(atlas, regular, basePx * 0.86f, "Noetic Inter Small");
         SmallStrong = Create(atlas, semibold, basePx * 0.82f, "Noetic Inter SemiBold Small");
         Mono = Create(atlas, mono, basePx * 0.86f, "Noetic Plex Mono");
+        MonoLarge = Create(atlas, mono, basePx * 1.36f, "Noetic Plex Mono Large");
         Heading = Create(atlas, display, basePx * 1.22f, "Noetic Space Grotesk");
         Title = Create(atlas, display, basePx * 1.5f, "Noetic Space Grotesk Title");
     }
@@ -49,6 +51,7 @@ public sealed class Fonts : IDisposable
         Small.Dispose();
         SmallStrong.Dispose();
         Mono.Dispose();
+        MonoLarge.Dispose();
         Heading.Dispose();
         Title.Dispose();
     }
@@ -78,6 +81,7 @@ public sealed class Fonts : IDisposable
     public static IDisposable PushSmall() => Instance?.Small.Push() ?? Noop.Instance;
     public static IDisposable PushSmallStrong() => Instance?.SmallStrong.Push() ?? Noop.Instance;
     public static IDisposable PushMono() => Instance?.Mono.Push() ?? Noop.Instance;
+    public static IDisposable PushMonoLarge() => Instance?.MonoLarge.Push() ?? Noop.Instance;
     public static IDisposable PushHeading() => Instance?.Heading.Push() ?? Noop.Instance;
     public static IDisposable PushTitle() => Instance?.Title.Push() ?? Noop.Instance;
 

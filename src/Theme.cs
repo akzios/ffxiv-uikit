@@ -16,6 +16,34 @@ public enum AccentTheme
     Emerald,
 }
 
+// The spacing scale, in unscaled px. Every gap, padding and inset uses one of these, always through Theme.S().
+//   Xs 4: tight pairs (title and caption, icon and label nudges)   Sm 8: between controls, below a toolbar
+//   Md 12: between a card title and its content                    Lg 16: between page blocks, card padding (x)
+//   Xl 24: between unrelated groups
+public static class Space
+{
+    public const float Xs = 4f;
+    public const float Sm = 8f;
+    public const float Md = 12f;
+    public const float Lg = 16f;
+    public const float Xl = 24f;
+
+    // inside cards, callouts and panels: 16 horizontal, 14 vertical
+    public const float CardX = 16f;
+    public const float CardY = 14f;
+}
+
+// Semantic tones for badges, callouts and status dots. State only, never decoration.
+public enum Tone
+{
+    Neutral,
+    Accent,
+    Info,
+    Safe,
+    Warn,
+    Danger,
+}
+
 // Design tokens: dark surfaces with one accent color from the chosen theme. All colors are ImGui ABGR.
 public static class Theme
 {
@@ -88,6 +116,25 @@ public static class Theme
     public static readonly uint TrackHover = Rgb(0x343d48);
     public static readonly uint Knob = Rgb(0xaeb7c2);
 
+    // Text color of a tone (badge text, callout icon, dots).
+    public static uint ToneColor(Tone tone) => tone switch
+    {
+        Tone.Accent => AccentText,
+        Tone.Info => Info,
+        Tone.Safe => Safe,
+        Tone.Warn => Warn,
+        Tone.Danger => Danger,
+        _ => Muted,
+    };
+
+    // Tinted background of a tone (badges, callouts).
+    public static uint ToneFill(Tone tone, float alpha = 0.14f) => tone switch
+    {
+        Tone.Accent => WithAlpha(Accent, alpha),
+        Tone.Neutral => Rgb(0xffffff, alpha * 0.5f),
+        _ => WithAlpha(ToneColor(tone), alpha),
+    };
+
     public static float S(float v) => v * ImGuiHelpers.GlobalScale;
 
     // Same color with its alpha multiplied by `alpha` (0..1).
@@ -150,7 +197,7 @@ public sealed class StyleScope : IDisposable
         Color(ImGuiCol.TableBorderLight, Theme.Stroke);
         Color(ImGuiCol.TableBorderStrong, Theme.Stroke);
         Color(ImGuiCol.TableRowBg, 0u);
-        Color(ImGuiCol.TableRowBgAlt, Theme.Rgb(0xffffff, 0.02f));
+        Color(ImGuiCol.TableRowBgAlt, 0u); // no zebra striping anywhere
         Color(ImGuiCol.TableHeaderBg, Theme.Frame);
         Color(ImGuiCol.Tab, Theme.Frame);
         Color(ImGuiCol.TabHovered, Theme.FrameHover);

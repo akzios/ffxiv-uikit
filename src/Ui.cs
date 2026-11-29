@@ -28,6 +28,7 @@ public static class Ui
         ImGui.TextUnformatted(text);
     }
 
+    // Page title (Title font) and an optional one-line subtitle (Muted), then the standard block gap.
     public static void PageHeader(string title, string subtitle)
     {
         using (Fonts.PushTitle())
@@ -36,22 +37,111 @@ public static class Ui
         }
         if (subtitle.Length > 0)
         {
+            Gap(Space.Xs);
             using (Fonts.PushBody())
             {
                 Wrapped(subtitle, Muted);
             }
         }
-        ImGui.Dummy(new(0, S(6)));
+        Gap(Space.Lg);
     }
 
-    public static void SectionLabel(string label)
+    // A small uppercase muted label that starts a group inside a page, card or panel, with an optional faint note
+    // right-aligned on the same line. Leaves a block gap above it unless it is the first thing in its window.
+    public static void SectionLabel(string label, string? trailing = null)
     {
-        ImGui.Dummy(new(0, S(8)));
-        using (Fonts.PushSmall())
+        if (ImGui.GetCursorPosY() > ImGui.GetCursorStartPos().Y + 0.5f)
         {
-            Text(label.ToUpperInvariant(), Faint);
+            Gap(Space.Lg);
+        }
+        using (Fonts.PushSmallStrong())
+        {
+            Text(label.ToUpperInvariant(), Muted);
+        }
+        if (trailing is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                ImGui.SameLine();
+                var w = ImGui.CalcTextSize(trailing).X;
+                ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, ImGui.GetContentRegionAvail().X - w));
+                Text(trailing, Faint);
+            }
         }
     }
+
+    // ---------- layout ----------
+
+    // Leaves exactly `px` (unscaled, from the Space scale) between the previous item and the next one. ImGui already
+    // adds ItemSpacing.y after every item, so this adds only the difference. Call it between two items.
+    public static void Gap(float px)
+    {
+        var sp = ImGui.GetStyle().ItemSpacing.Y;
+        var extra = S(px) - sp;
+        if (extra >= sp)
+        {
+            ImGui.Dummy(new(0, extra - sp));
+        }
+        else
+        {
+            ImGui.SetCursorPosY(ImGui.GetCursorPosY() + extra);
+        }
+    }
+
+    // Height shared by every control that sits on a toolbar row: Button, SearchBox, Combo, MultiSelect, Segmented,
+    // FilterChip, TextButton and SwitchLabel are all this tall, so a row of them lines up without nudging.
+    public static float ControlHeight
+    {
+        get
+        {
+            using (Fonts.PushBody())
+            {
+                return ImGui.GetTextLineHeight() + S(14);
+            }
+        }
+    }
+
+    // After SameLine on a toolbar row: moves the cursor down so a line of text in the current font is centred on the
+    // row's controls.
+    public static void AlignToControl()
+        => ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Max(0f, (ControlHeight - ImGui.GetTextLineHeight()) * 0.5f));
+
+    // Ends a toolbar row: a muted count or summary, right-aligned on the same line. The row then leaves the standard
+    // 8 px gap below (plain ItemSpacing), so the content under it needs no extra spacing.
+    public static void ToolbarSummary(string text, uint color = 0)
+    {
+        ImGui.SameLine();
+        var w = ImGui.CalcTextSize(text).X;
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, ImGui.GetContentRegionAvail().X - w));
+        AlignToControl();
+        Text(text, color == 0 ? Muted : color);
+    }
+
+    // Shortens text with an ellipsis so it fits `width` in the current font. Returns the text unchanged when it fits.
+    public static string Fit(string text, float width)
+    {
+        if (ImGui.CalcTextSize(text).X <= width)
+        {
+            return text;
+        }
+        int lo = 0, hi = text.Length - 1; // longest prefix that fits, with the ellipsis
+        while (lo < hi)
+        {
+            var mid = (lo + hi + 1) / 2;
+            if (ImGui.CalcTextSize(string.Concat(text.AsSpan(0, mid).TrimEnd(), "…")).X <= width)
+            {
+                lo = mid;
+            }
+            else
+            {
+                hi = mid - 1;
+            }
+        }
+        return lo == 0 ? "" : string.Concat(text.AsSpan(0, lo).TrimEnd(), "…");
+    }
+
+    // Ascent of the current font, for aligning baselines of text in different sizes on one line.
+    public static float Ascent() => ImGui.GetFont().Ascent;
 
     // ---------- states ----------
 
@@ -131,10 +221,8 @@ public static class Ui
 
     public static bool Switch(string id, ref bool value)
     {
-        var w = S(40);
-        var h = S(22);
         var p = ImGui.GetCursorScreenPos();
-        var clicked = ImGui.InvisibleButton(id, new(w, h));
+        var clicked = ImGui.InvisibleButton(id, new(S(40), S(22)));
         if (clicked)
         {
             value = !value;
@@ -144,14 +232,42 @@ public static class Ui
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         }
+        DrawSwitch(p, value, hovered);
+        return clicked;
+    }
 
+    // A switch with its label to the right, as one click target of ControlHeight (for toolbars).
+    public static bool SwitchLabel(string id, string label, ref bool value)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var h = ControlHeight;
+        var labelW = ImGui.CalcTextSize(label).X;
+        var clicked = ImGui.InvisibleButton(id, new(S(40) + S(Space.Sm) + labelW, h));
+        if (clicked)
+        {
+            value = !value;
+        }
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        DrawSwitch(new(p.X, p.Y + (h - S(22)) * 0.5f), value, hovered);
+        var th = ImGui.GetTextLineHeight();
+        ImGui.GetWindowDrawList().AddText(new(p.X + S(40) + S(Space.Sm), p.Y + (h - th) * 0.5f), Fade(hovered || value ? Fg : Muted), label);
+        return clicked;
+    }
+
+    private static void DrawSwitch(Vector2 p, bool value, bool hovered)
+    {
+        var w = S(40);
+        var h = S(22);
         var dl = ImGui.GetWindowDrawList();
         var track = value ? (hovered ? AccentHover : Accent) : (hovered ? TrackHover : Track);
         dl.AddRectFilled(p, p + new Vector2(w, h), Fade(track), h * 0.5f);
         var r = h * 0.5f - S(3);
         var cx = value ? p.X + w - h * 0.5f : p.X + h * 0.5f;
         dl.AddCircleFilled(new(cx, p.Y + h * 0.5f), r, Fade(value ? AccentInk : Knob));
-        return clicked;
     }
 
     public static bool SliderFloat(string id, ref float value, float min, float max, string format, bool logarithmic, float width)
@@ -199,11 +315,11 @@ public static class Ui
         using var font = Fonts.PushStrong();
         var dl = ImGui.GetWindowDrawList();
         var lineH = ImGui.GetTextLineHeight();
-        var innerH = lineH + S(10);
-        var h = innerH + S(6);
+        var innerH = lineH + S(8);
+        var h = innerH + S(6); // = ControlHeight
         var p = ImGui.GetCursorScreenPos();
         var total = SegmentedWidth(options);
-        dl.AddRectFilled(p, p + new Vector2(total, h), Fade(Inset), S(9));
+        dl.AddRectFilled(p, p + new Vector2(total, h), Fade(Inset), S(8));
 
         var x = p.X + S(3);
         for (var i = 0; i < options.Length; ++i)
@@ -225,11 +341,11 @@ public static class Ui
             var mx = ImGui.GetItemRectMax();
             if (i == index)
             {
-                dl.AddRectFilled(mn, mx, Fade(Accent), S(7));
+                dl.AddRectFilled(mn, mx, Fade(Accent), S(6));
             }
             else if (hovered)
             {
-                dl.AddRectFilled(mn, mx, Fade(HoverFill), S(7));
+                dl.AddRectFilled(mn, mx, Fade(HoverFill), S(6));
             }
             dl.AddText(new(mn.X + (w - ts.X) * 0.5f, mn.Y + (innerH - ts.Y) * 0.5f), Fade(i == index ? AccentInk : Muted), options[i]);
             x += w;
@@ -244,6 +360,7 @@ public static class Ui
     {
         var changed = false;
         ImGui.SetNextItemWidth(width);
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), S(7)));
         var preview = index >= 0 && index < options.Length ? options[index] : "";
         if (ImGui.BeginCombo(id, preview))
         {
@@ -278,6 +395,7 @@ public static class Ui
         var preview = count == 0 ? allLabel : count == 1 ? options[first] : $"{count} selected";
         var changed = false;
         ImGui.SetNextItemWidth(width);
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), S(7)));
         if (ImGui.BeginCombo(id, preview, ImGuiComboFlags.HeightLarge))
         {
             if (count > 0)
@@ -343,7 +461,8 @@ public static class Ui
         var h = MathF.Max(labelSize.Y, xSize.Y) + S(8);
         var size = new Vector2(padX + labelSize.X + S(7) + xSize.X + padX * 0.8f, h);
         var p = ImGui.GetCursorScreenPos();
-        p.Y += (ImGui.GetFrameHeight() - h) * 0.5f;
+        var row = p;
+        p.Y += (ControlHeight - h) * 0.5f;
         ImGui.SetCursorScreenPos(p);
         var clicked = ImGui.InvisibleButton(id, size);
         var hovered = ImGui.IsItemHovered();
@@ -362,6 +481,9 @@ public static class Ui
             var font = ImGui.GetFont();
             dl.AddText(font, ImGui.GetFontSize() * 0.75f, new Vector2(p.X + padX + labelSize.X + S(7), p.Y + (h - xSize.Y) * 0.5f), Fade(hovered ? Fg : AccentText), x);
         }
+        // occupy the full control height so the toolbar row keeps its height
+        ImGui.SetCursorScreenPos(row);
+        ImGui.Dummy(new Vector2(size.X, ControlHeight));
         return clicked;
     }
 
@@ -408,6 +530,40 @@ public static class Ui
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, primary ? AccentInk : Fg);
         using var font = Fonts.PushStrong();
         return ImGui.Button(label, new(width, 0));
+    }
+
+    // A destructive action: same size as Button, tinted with the danger color.
+    public static bool DangerButton(string label, float width = 0f)
+    {
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(14), S(7)));
+        using var c1 = ImRaii.PushColor(ImGuiCol.Button, WithAlpha(Danger, 0.16f));
+        using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, WithAlpha(Danger, 0.28f));
+        using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, WithAlpha(Danger, 0.38f));
+        using var c4 = ImRaii.PushColor(ImGuiCol.Text, Danger);
+        using var font = Fonts.PushStrong();
+        return ImGui.Button(label, new(width, 0));
+    }
+
+    // Width of a Button or DangerButton with this label (for right-aligned setting rows and toolbars).
+    public static float ButtonWidth(string label)
+    {
+        using var font = Fonts.PushStrong();
+        return ImGui.CalcTextSize(label).X + 2 * S(14);
+    }
+
+    // Plain muted text that acts as a button (e.g. "Clear" beside filter pills): Fg on hover, ControlHeight tall.
+    public static bool TextButton(string id, string label)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var size = new Vector2(ImGui.CalcTextSize(label).X, ControlHeight);
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        ImGui.GetWindowDrawList().AddText(new(p.X, p.Y + (size.Y - ImGui.GetTextLineHeight()) * 0.5f), Fade(hovered ? Fg : Muted), label);
+        return clicked;
     }
 
     public static bool SmallButton(string label)

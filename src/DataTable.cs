@@ -11,9 +11,12 @@ namespace Noetic;
 
 // A virtualized, sortable, selectable table for large lists. Only visible rows are drawn (ImGuiListClipper), the sorted
 // order is cached and recomputed only when the rows or the sort column change, and the whole row is one click target.
+// Look: the shared quiet header (see TableStyle), no row lines or striping, 8 px cell padding, rows separated by height
+// alone, hover and selection shown by a tint and an accent bar on the left edge.
 //
 // Usage: create once (not per frame) with column definitions; call Draw each frame with the current rows (pass the same
-// list instance while the data is unchanged, so the sort cache holds).
+// list instance while the data is unchanged, so the sort cache holds). Cells draw through the helpers below (Text,
+// RightText, CenterLine) so content is vertically centred and numbers are right-aligned in Mono.
 public sealed class DataTable<T> where T : class
 {
     public sealed record Column(
@@ -23,7 +26,13 @@ public sealed class DataTable<T> where T : class
         float Width = 0f,              // unscaled px; 0 = stretch
         bool DefaultSort = false,
         bool DefaultDescending = false,
-        bool AlignRight = false);      // numbers: header label aligned with right-aligned values
+        bool AlignRight = false)       // numbers: header label aligned with right-aligned values
+    {
+        internal string Label { get; } = Header.ToUpperInvariant();
+    }
+
+    public const float MainRowHeight = 36f;    // main page tables
+    public const float CompactRowHeight = 28f; // lists inside panels
 
     private readonly string _id;
     private readonly Column[] _columns;
@@ -32,10 +41,7 @@ public sealed class DataTable<T> where T : class
     private int _sortColumn = -1;
     private bool _descending;
 
-    public float RowHeight { get; init; } = 34f; // unscaled
-
-    // Horizontal lines between rows. Off gives a cleaner list where rows are separated by spacing and the hover bar.
-    public bool RowLines { get; init; } = true;
+    public float RowHeight { get; init; } = MainRowHeight; // unscaled
 
     public DataTable(string id, params Column[] columns)
     {
@@ -51,17 +57,28 @@ public sealed class DataTable<T> where T : class
         }
     }
 
-    // Draws the table filling `size` (0 = available space). Returns the row clicked this frame, if any.
-    public T? Draw(IReadOnlyList<T> rows, T? selected, Vector2 size = default)
+    // Draws the table filling `size` (0 = available space). Returns the row clicked this frame, if any. With no rows the
+    // header stays and `emptyTitle` / `emptyBody` are shown centred in the table area.
+    public T? Draw(IReadOnlyList<T> rows, T? selected, Vector2 size = default, string? emptyTitle = null, string? emptyBody = null)
     {
-        var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.Sortable | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX
-            | (RowLines ? ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg : ImGuiTableFlags.None);
-        if (!ImGui.BeginTable(_id, _columns.Length, flags, size))
+        var empty = rows.Count == 0;
+        var flags = ImGuiTableFlags.Sortable | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX
+            | (empty ? ImGuiTableFlags.None : ImGuiTableFlags.ScrollY);
+        var start = ImGui.GetCursorScreenPos();
+        var avail = ImGui.GetContentRegionAvail();
+        var outer = new Vector2(size.X > 0 ? size.X : avail.X, size.Y > 0 ? size.Y : avail.Y);
+        using (ImRaii.PushStyle(ImGuiStyleVar.CellPadding, TableStyle.CellPadding))
         {
-            return null;
+            if (!ImGui.BeginTable(_id, _columns.Length, flags, empty ? new Vector2(outer.X, 0) : outer))
+            {
+                return null;
+            }
         }
 
-        ImGui.TableSetupScrollFreeze(0, 1);
+        if (!empty)
+        {
+            ImGui.TableSetupScrollFreeze(0, 1);
+        }
         for (var i = 0; i < _columns.Length; i++)
         {
             var c = _columns[i];
@@ -96,6 +113,21 @@ public sealed class DataTable<T> where T : class
             _sorted = Sort(rows);
         }
 
+        if (empty)
+        {
+            ImGui.EndTable();
+            if (emptyTitle is not null)
+            {
+                var used = ImGui.GetCursorScreenPos().Y - start.Y;
+                using var area = ImRaii.Child($"{_id}-empty", new Vector2(outer.X, MathF.Max(S(Space.Xl) * 4, outer.Y - used)), false, ImGuiWindowFlags.NoScrollbar);
+                if (area)
+                {
+                    Ui.EmptyState(emptyTitle, emptyBody ?? "");
+                }
+            }
+            return null;
+        }
+
         T? clicked = null;
         var rowH = S(RowHeight);
         var clipper = new ImGuiListClipper();
@@ -107,7 +139,7 @@ public sealed class DataTable<T> where T : class
                 var row = _sorted[i];
                 ImGui.TableNextRow(ImGuiTableRowFlags.None, rowH);
                 ImGui.TableNextColumn();
-                var start = ImGui.GetCursorPos();
+                var cell = ImGui.GetCursorPos();
                 var isSelected = ReferenceEquals(row, selected);
                 bool pressed;
                 using (ImRaii.PushColor(ImGuiCol.Header, 0u).Push(ImGuiCol.HeaderHovered, 0u).Push(ImGuiCol.HeaderActive, 0u))
@@ -131,9 +163,9 @@ public sealed class DataTable<T> where T : class
                     if (c > 0)
                     {
                         ImGui.TableNextColumn();
-                        start = ImGui.GetCursorPos();
+                        cell = ImGui.GetCursorPos();
                     }
-                    ImGui.SetCursorPos(start);
+                    ImGui.SetCursorPos(cell);
                     _columns[c].Draw(row);
                 }
             }
@@ -143,11 +175,11 @@ public sealed class DataTable<T> where T : class
         return clicked;
     }
 
-    // A quiet header: no band, small muted uppercase labels, one thin rule below, and a small accent arrow on the
-    // sorted column. ImGui's own header cell still handles clicks and sorting; its label and arrow are hidden.
+    // The quiet header (TableStyle) plus a small accent arrow on the sorted column. ImGui's own header cell still
+    // handles clicks and sorting; its label and arrow are hidden.
     private void DrawHeader()
     {
-        var headerH = S(30);
+        var headerH = S(TableStyle.HeaderHeight);
         ImGui.TableNextRow(ImGuiTableRowFlags.Headers, headerH);
         for (var i = 0; i < _columns.Length; i++)
         {
@@ -166,57 +198,52 @@ public sealed class DataTable<T> where T : class
                 ImGui.TableHeader($"##{_id}-h{i}");
             }
             var hovered = ImGui.IsItemHovered();
-
             var sorted = i == _sortColumn && c.Compare is not null;
-            var label = c.Header.ToUpperInvariant();
-            var dl = ImGui.GetWindowDrawList();
-            using (Fonts.PushSmallStrong())
+            var label = TableStyle.HeaderCell(c.Label, c.AlignRight, cellMin, cellW, headerH, sorted || hovered ? Fg : Muted);
+            if (sorted)
             {
-                var size = ImGui.CalcTextSize(label);
-                var arrow = sorted ? (_descending ? FontAwesomeIcon.ArrowDown : FontAwesomeIcon.ArrowUp).ToIconString() : "";
-                var arrowW = 0f;
-                if (sorted)
+                var arrow = (_descending ? FontAwesomeIcon.ArrowDown : FontAwesomeIcon.ArrowUp).ToIconString();
+                using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
                 {
-                    using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
-                    {
-                        arrowW = ImGui.CalcTextSize(arrow).X * 0.8f + S(5);
-                    }
-                }
-                var y = cellMin.Y + (headerH - size.Y) * 0.5f;
-                var x = c.AlignRight ? cellMin.X + cellW - size.X : cellMin.X;
-                var textColor = sorted ? Fg : hovered ? Fg : Muted;
-                dl.AddText(new Vector2(x, y), Fade(textColor), label);
-                if (sorted)
-                {
-                    using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
-                    {
-                        var ax = c.AlignRight ? x - arrowW : x + size.X + S(5);
-                        var font = ImGui.GetFont();
-                        dl.AddText(font, ImGui.GetFontSize() * 0.8f, new Vector2(ax, y + size.Y * 0.12f), Fade(AccentText), arrow);
-                    }
+                    var font = ImGui.GetFont();
+                    var size = ImGui.GetFontSize() * 0.8f;
+                    var arrowW = ImGui.CalcTextSize(arrow).X * 0.8f;
+                    var gap = S(Space.Xs);
+                    var ax = c.AlignRight ? label.X - gap - arrowW : label.Y + gap;
+                    var ay = cellMin.Y + (headerH - size) * 0.5f;
+                    ImGui.GetWindowDrawList().AddText(font, size, new Vector2(ax, ay), Fade(AccentText), arrow);
                 }
             }
-            // the rule under the header, drawn per cell so it runs edge to edge across columns
-            var pad = ImGui.GetStyle().CellPadding.X;
-            var lineY = cellMin.Y + headerH - S(1);
-            dl.AddLine(new Vector2(cellMin.X - pad, lineY), new Vector2(cellMin.X + cellW + pad, lineY), Stroke);
         }
     }
 
-    // Vertically centers the next single line of content in a row of the table's height. Call at the start of a cell.
+    // Vertically centres the next single line of content (or one of `contentHeight`) in a row. Call at the start of a cell.
     public void CenterLine(float contentHeight = 0f)
     {
         var h = contentHeight > 0 ? contentHeight : ImGui.GetTextLineHeight();
         ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Max(0f, (S(RowHeight) - h) * 0.5f));
     }
 
-    // Right-aligns a single line of text in the current cell.
-    public void RightText(string text, uint color)
+    // One line of text in the current cell, vertically centred and shortened with an ellipsis when it does not fit.
+    public void Text(string text, uint color, bool mono = false)
     {
-        CenterLine();
-        var w = ImGui.CalcTextSize(text).X;
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, ImGui.GetContentRegionAvail().X - w));
-        Ui.Text(text, color);
+        using (mono ? Fonts.PushMono() : null)
+        {
+            CenterLine();
+            Ui.Text(Ui.Fit(text, ImGui.GetContentRegionAvail().X), color);
+        }
+    }
+
+    // Right-aligns a single line of text in the current cell (numbers: pass mono).
+    public void RightText(string text, uint color, bool mono = false)
+    {
+        using (mono ? Fonts.PushMono() : null)
+        {
+            CenterLine();
+            var w = ImGui.CalcTextSize(text).X;
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, ImGui.GetContentRegionAvail().X - w));
+            Ui.Text(text, color);
+        }
     }
 
     private T[] Sort(IReadOnlyList<T> rows)
@@ -227,5 +254,34 @@ public sealed class DataTable<T> where T : class
         }
         var comparer = Comparer<T>.Create(_descending ? (a, b) => compare(b, a) : compare);
         return rows.OrderBy(r => r, comparer).ToArray(); // stable
+    }
+}
+
+// Shared look of every table in the kit: cell padding and the quiet header (small uppercase muted labels, one thin
+// rule below, no band).
+public static class TableStyle
+{
+    public const float HeaderHeight = 32f; // unscaled
+
+    public static Vector2 CellPadding => new(S(Space.Sm), 0f);
+
+    // Draws a header label in a cell starting at `cellMin` and the rule under the header row. Returns the label's
+    // horizontal extent (X = left, Y = right) so a sort arrow can sit beside it.
+    public static Vector2 HeaderCell(string upperLabel, bool alignRight, Vector2 cellMin, float cellW, float headerH, uint color)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        float x, w;
+        using (Fonts.PushSmallStrong())
+        {
+            var size = ImGui.CalcTextSize(upperLabel);
+            w = size.X;
+            x = alignRight ? cellMin.X + cellW - size.X : cellMin.X;
+            dl.AddText(new Vector2(x, cellMin.Y + (headerH - size.Y) * 0.5f), Fade(color), upperLabel);
+        }
+        // the rule, drawn per cell (padding included) so it runs edge to edge across columns
+        var pad = CellPadding.X; // the table keeps its own padding; the style value is popped after BeginTable
+        var lineY = cellMin.Y + headerH - S(1);
+        dl.AddLine(new Vector2(cellMin.X - pad, lineY), new Vector2(cellMin.X + cellW + pad, lineY), Fade(Stroke));
+        return new Vector2(x, x + w);
     }
 }

@@ -1,0 +1,298 @@
+using System;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
+using static Noetic.Theme;
+
+namespace Noetic;
+
+// The one container: a Frame-colored, rounded (10 px), borderless child window with the standard inner padding
+// (16 horizontal, 14 vertical) and an optional title row.
+//
+//   using (var card = Card.Begin("##history", new Vector2(w, h)))
+//   {
+//       if (card)
+//       {
+//           if (Card.Header("Net worth history", "since 1 May", Ui.SegmentedWidth(opts)))
+//           {
+//               Ui.Segmented("##range", ref range, opts);
+//               Card.HeaderEnd();
+//           }
+//           ...content...
+//       }
+//   }
+public static class Card
+{
+    public const float Radius = 10f;
+
+    private static float _rowX;
+    private static float _rowTop;
+    private static float _rowH;
+
+    // Opens a card of `size` (0 on an axis = fill the available space). Always dispose the result, visible or not.
+    public static Scope Begin(string id, Vector2 size, bool scroll = false)
+    {
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, Frame);
+        ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, S(Radius));
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(S(Space.CardX), S(Space.CardY)));
+        var flags = ImGuiWindowFlags.AlwaysUseWindowPadding | (scroll ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
+        var visible = ImGui.BeginChild(id, size, false, flags);
+        ImGui.PopStyleVar(2);
+        ImGui.PopStyleColor();
+        return new Scope(visible);
+    }
+
+    // The title row: the title in the Heading font and an optional muted caption on its baseline. With an action
+    // (actionWidth > 0) it returns true with the cursor at the right end of the row, vertically centred for a control
+    // of `actionHeight` (0 = Ui.ControlHeight): draw the action, then call HeaderEnd. Without one it ends the row itself.
+    // Content starts 12 px below the row.
+    public static bool Header(string title, string? caption = null, float actionWidth = 0f, float actionHeight = 0f)
+    {
+        var start = ImGui.GetCursorPos();
+        float titleH, titleAscent;
+        using (Fonts.PushHeading())
+        {
+            titleH = ImGui.GetTextLineHeight();
+            titleAscent = Ui.Ascent();
+        }
+        var hasAction = actionWidth > 0f;
+        var actionH = hasAction ? (actionHeight > 0f ? actionHeight : Ui.ControlHeight) : 0f;
+        _rowX = start.X;
+        _rowTop = start.Y;
+        _rowH = MathF.Max(titleH, actionH);
+
+        var titleY = start.Y + (_rowH - titleH) * 0.5f;
+        ImGui.SetCursorPos(new Vector2(start.X, titleY));
+        using (Fonts.PushHeading())
+        {
+            Ui.Text(title, Fg);
+        }
+        if (caption is { Length: > 0 })
+        {
+            ImGui.SameLine(0, S(Space.Sm));
+            using (Fonts.PushSmall())
+            {
+                ImGui.SetCursorPosY(titleY + titleAscent - Ui.Ascent());
+                var maxW = ImGui.GetContentRegionAvail().X - (hasAction ? actionWidth + S(Space.Md) : 0f);
+                Ui.Text(Ui.Fit(caption, MathF.Max(0f, maxW)), Muted);
+            }
+        }
+        if (!hasAction)
+        {
+            HeaderEnd();
+            return false;
+        }
+        ImGui.SetCursorPos(new Vector2(ImGui.GetContentRegionMax().X - actionWidth, start.Y + (_rowH - actionH) * 0.5f));
+        return true;
+    }
+
+    // Ends a title row that had an action: content continues 12 px below the row.
+    public static void HeaderEnd()
+    {
+        ImGui.SetCursorPos(new Vector2(_rowX, _rowTop));
+        ImGui.Dummy(new Vector2(0, _rowH + S(Space.Md) - ImGui.GetStyle().ItemSpacing.Y));
+    }
+
+    public readonly struct Scope(bool visible) : IDisposable
+    {
+        public bool Visible { get; } = visible;
+
+        public static implicit operator bool(Scope s) => s.Visible;
+
+        public void Dispose() => ImGui.EndChild();
+    }
+}
+
+// One supporting line under a stat card's value. Color is Muted or Faint for context; a semantic color only for state.
+public readonly record struct StatLine(string Text, uint Color, string? Tooltip = null);
+
+// A stat card: small uppercase label, one large mono value (with an optional unit), an optional thin progress bar and
+// a few supporting lines. Drawn with the draw list in one fixed size, so a row of cards lines up; use Height() to size
+// a row for its tallest card. Lines that do not fit the width are shortened; tooltips carry the details.
+public static class StatCard
+{
+    // Height that fits `lines` supporting lines and, optionally, the progress bar.
+    public static float Height(int lines, bool progress = false)
+    {
+        float label, value, line;
+        using (Fonts.PushSmallStrong())
+        {
+            label = ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushMonoLarge())
+        {
+            value = ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushSmall())
+        {
+            line = ImGui.GetTextLineHeight();
+        }
+        var h = 2 * S(Space.CardY) + label + S(Space.Sm) + value;
+        if (progress)
+        {
+            h += S(Space.Sm) + S(Space.Xs);
+        }
+        if (lines > 0)
+        {
+            h += S(Space.Sm) + lines * line + (lines - 1) * S(Space.Xs);
+        }
+        return MathF.Ceiling(h);
+    }
+
+    public static void Draw(string id, Vector2 size, string label, string value, string? unit = null, uint valueColor = 0,
+        ReadOnlySpan<StatLine> lines = default, float? progress = null, uint progressColor = 0, string? tooltip = null)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        dl.AddRectFilled(p, p + size, Fade(Frame), S(Card.Radius));
+        var pad = new Vector2(S(Space.CardX), S(Space.CardY));
+        var innerW = size.X - pad.X * 2;
+        dl.PushClipRect(p, p + size, true);
+
+        var x = p.X + pad.X;
+        var y = p.Y + pad.Y;
+        using (Fonts.PushSmallStrong())
+        {
+            dl.AddText(new Vector2(x, y), Fade(Muted), Ui.Fit(label.ToUpperInvariant(), innerW));
+            y += ImGui.GetTextLineHeight() + S(Space.Sm);
+        }
+
+        // the value: large mono; a value too wide for the card falls back to the regular mono size
+        float unitW = 0f;
+        if (unit is not null)
+        {
+            using (Fonts.PushSmall())
+            {
+                unitW = ImGui.CalcTextSize(unit).X + S(Space.Sm);
+            }
+        }
+        float valueH;
+        using (Fonts.PushMonoLarge())
+        {
+            valueH = ImGui.GetTextLineHeight();
+        }
+        var color = Fade(valueColor == 0 ? Fg : valueColor);
+        using (FitsLarge(value, innerW - unitW) ? Fonts.PushMonoLarge() : Fonts.PushMono())
+        {
+            var vs = ImGui.CalcTextSize(value);
+            var top = y + (valueH - vs.Y); // bottom-aligned in the large line, so cards in a row share a baseline
+            var baseline = top + Ui.Ascent();
+            dl.AddText(new Vector2(x, top), color, value);
+            if (unit is not null)
+            {
+                using (Fonts.PushSmall())
+                {
+                    dl.AddText(new Vector2(x + vs.X + S(Space.Sm), baseline - Ui.Ascent()), Fade(Muted), unit);
+                }
+            }
+        }
+        y += valueH;
+
+        if (progress is { } fraction)
+        {
+            y += S(Space.Sm);
+            Charts.DrawMeter(dl, new Vector2(x, y), innerW, Math.Clamp(fraction, 0f, 1f), progressColor == 0 ? Accent : progressColor, 0f, 0u);
+            y += S(Space.Xs);
+        }
+
+        string? lineTip = null;
+        if (!lines.IsEmpty)
+        {
+            y += S(Space.Sm);
+            using (Fonts.PushSmall())
+            {
+                var lh = ImGui.GetTextLineHeight();
+                foreach (var line in lines)
+                {
+                    var at = new Vector2(x, y);
+                    dl.AddText(at, Fade(line.Color), Ui.Fit(line.Text, innerW));
+                    if (hovered && line.Tooltip is { } tip && ImGui.IsMouseHoveringRect(at, at + new Vector2(innerW, lh)))
+                    {
+                        lineTip = tip;
+                    }
+                    y += lh + S(Space.Xs);
+                }
+            }
+        }
+        dl.PopClipRect();
+
+        if (hovered && (lineTip ?? tooltip) is { Length: > 0 } text)
+        {
+            using var font = Fonts.PushBody();
+            using var tt = ImRaii.Tooltip();
+            using var wrap = ImRaii.TextWrapPos(S(360));
+            ImGui.TextUnformatted(text);
+        }
+    }
+
+    private static bool FitsLarge(string value, float width)
+    {
+        using (Fonts.PushMonoLarge())
+        {
+            return ImGui.CalcTextSize(value).X <= width;
+        }
+    }
+}
+
+// A tinted, rounded box around a block of content: notices, disclosures, confirmations. Info, Warn or Danger tone; no
+// border. The box sizes itself to its content: content goes on a foreground draw channel and the box is drawn behind
+// it once its height is known. Callouts do not nest.
+//
+//   using (Callout.Begin("Title", Tone.Info, FontAwesomeIcon.InfoCircle))
+//   {
+//       Callout.Text("Wrapped at the box's inner edge.", Muted);
+//   }
+public static class Callout
+{
+    private static float _wrapX; // window-local wrap position of the open callout
+
+    public static Scope Begin(string title, Tone tone, FontAwesomeIcon icon)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var start = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var pad = new Vector2(S(Space.CardX), S(Space.CardY));
+        dl.ChannelsSplit(2);
+        dl.ChannelsSetCurrent(1);
+        ImGui.SetCursorScreenPos(start + pad);
+        ImGui.BeginGroup();
+        _wrapX = ImGui.GetCursorPosX() + width - 2 * pad.X;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            Ui.Text(icon.ToIconString(), ToneColor(tone));
+        }
+        ImGui.SameLine(0, S(Space.Sm));
+        using (Fonts.PushStrong())
+        {
+            Text(title, Fg);
+        }
+        Ui.Gap(Space.Xs);
+        return new Scope(start, width, pad.Y, tone);
+    }
+
+    public static void Text(string text, uint color)
+    {
+        using var c = ImRaii.PushColor(ImGuiCol.Text, color);
+        using var w = ImRaii.TextWrapPos(_wrapX);
+        ImGui.TextUnformatted(text);
+    }
+
+    public readonly struct Scope(Vector2 start, float width, float padY, Tone tone) : IDisposable
+    {
+        public void Dispose()
+        {
+            ImGui.EndGroup();
+            var end = new Vector2(start.X + width, ImGui.GetItemRectMax().Y + padY);
+            var dl = ImGui.GetWindowDrawList();
+            dl.ChannelsSetCurrent(0);
+            dl.AddRectFilled(start, end, Fade(ToneFill(tone, 0.10f)), S(Card.Radius));
+            dl.ChannelsMerge();
+            // one item covering the whole box, so the next item follows it with the normal spacing
+            ImGui.SetCursorScreenPos(start);
+            ImGui.Dummy(end - start);
+        }
+    }
+}
