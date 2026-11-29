@@ -235,7 +235,8 @@ public static class Ui
 
     public static float ColorWidth => S(30);
 
-    public static bool ColorField(string id, ref Color color)
+    // Color swatch that opens a picker; `abgr` is an ImGui color (0xAABBGGRR).
+    public static bool ColorField(string id, ref uint abgr)
     {
         var changed = false;
         var size = new Vector2(S(30), S(22));
@@ -250,15 +251,15 @@ public static class Ui
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         }
         var dl = ImGui.GetWindowDrawList();
-        dl.AddRectFilled(p, p + size, Fade(color.ABGR), S(6));
+        dl.AddRectFilled(p, p + size, Fade(abgr), S(6));
         dl.AddRect(p, p + size, Fade(Stroke2), S(6));
 
         if (ImGui.BeginPopup(popup))
         {
-            var v = color.ToFloat4();
+            var v = ImGui.ColorConvertU32ToFloat4(abgr);
             if (ImGui.ColorPicker4("##pick", ref v, ImGuiColorEditFlags.AlphaBar | ImGuiColorEditFlags.PickerHueWheel))
             {
-                color = Color.FromFloat4(v);
+                abgr = ImGui.ColorConvertFloat4ToU32(v);
                 changed = true;
             }
             ImGui.EndPopup();
