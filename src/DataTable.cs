@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using static Noetic.Theme;
 
@@ -21,7 +22,8 @@ public sealed class DataTable<T> where T : class
         Comparison<T>? Compare = null,
         float Width = 0f,              // unscaled px; 0 = stretch
         bool DefaultSort = false,
-        bool DefaultDescending = false);
+        bool DefaultDescending = false,
+        bool AlignRight = false);      // numbers: header label aligned with right-aligned values
 
     private readonly string _id;
     private readonly Column[] _columns;
@@ -74,10 +76,7 @@ public sealed class DataTable<T> where T : class
             }
             ImGui.TableSetupColumn(c.Header, colFlags, c.Width > 0 ? S(c.Width) : 0f, (uint)i);
         }
-        using (Fonts.PushSmallStrong())
-        {
-            ImGui.TableHeadersRow();
-        }
+        DrawHeader();
 
         var specs = ImGui.TableGetSortSpecs();
         var resort = !ReferenceEquals(rows, _source);
@@ -142,6 +141,66 @@ public sealed class DataTable<T> where T : class
         clipper.End();
         ImGui.EndTable();
         return clicked;
+    }
+
+    // A quiet header: no band, small muted uppercase labels, one thin rule below, and a small accent arrow on the
+    // sorted column. ImGui's own header cell still handles clicks and sorting; its label and arrow are hidden.
+    private void DrawHeader()
+    {
+        var headerH = S(30);
+        ImGui.TableNextRow(ImGuiTableRowFlags.Headers, headerH);
+        for (var i = 0; i < _columns.Length; i++)
+        {
+            if (!ImGui.TableSetColumnIndex(i))
+            {
+                continue;
+            }
+            var c = _columns[i];
+            var cellMin = ImGui.GetCursorScreenPos();
+            var cellW = ImGui.GetContentRegionAvail().X;
+            using (ImRaii.PushColor(ImGuiCol.Text, 0u)
+                .Push(ImGuiCol.TableHeaderBg, 0u)
+                .Push(ImGuiCol.HeaderHovered, HoverFill)
+                .Push(ImGuiCol.HeaderActive, HoverFill))
+            {
+                ImGui.TableHeader($"##{_id}-h{i}");
+            }
+            var hovered = ImGui.IsItemHovered();
+
+            var sorted = i == _sortColumn && c.Compare is not null;
+            var label = c.Header.ToUpperInvariant();
+            var dl = ImGui.GetWindowDrawList();
+            using (Fonts.PushSmallStrong())
+            {
+                var size = ImGui.CalcTextSize(label);
+                var arrow = sorted ? (_descending ? FontAwesomeIcon.ArrowDown : FontAwesomeIcon.ArrowUp).ToIconString() : "";
+                var arrowW = 0f;
+                if (sorted)
+                {
+                    using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+                    {
+                        arrowW = ImGui.CalcTextSize(arrow).X * 0.8f + S(5);
+                    }
+                }
+                var y = cellMin.Y + (headerH - size.Y) * 0.5f;
+                var x = c.AlignRight ? cellMin.X + cellW - size.X : cellMin.X;
+                var textColor = sorted ? Fg : hovered ? Fg : Muted;
+                dl.AddText(new Vector2(x, y), Fade(textColor), label);
+                if (sorted)
+                {
+                    using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+                    {
+                        var ax = c.AlignRight ? x - arrowW : x + size.X + S(5);
+                        var font = ImGui.GetFont();
+                        dl.AddText(font, ImGui.GetFontSize() * 0.8f, new Vector2(ax, y + size.Y * 0.12f), Fade(AccentText), arrow);
+                    }
+                }
+            }
+            // the rule under the header, drawn per cell so it runs edge to edge across columns
+            var pad = ImGui.GetStyle().CellPadding.X;
+            var lineY = cellMin.Y + headerH - S(1);
+            dl.AddLine(new Vector2(cellMin.X - pad, lineY), new Vector2(cellMin.X + cellW + pad, lineY), Stroke);
+        }
     }
 
     // Vertically centers the next single line of content in a row of the table's height. Call at the start of a cell.

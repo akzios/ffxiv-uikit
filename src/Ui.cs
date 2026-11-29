@@ -325,6 +325,46 @@ public static class Ui
         return clicked;
     }
 
+    // A removable pill for an active filter: accent-tinted, label plus a small x. Returns true when clicked (remove).
+    public static bool FilterChip(string id, string label)
+    {
+        var x = FontAwesomeIcon.Times.ToIconString();
+        Vector2 labelSize;
+        Vector2 xSize;
+        using (Fonts.PushSmall())
+        {
+            labelSize = ImGui.CalcTextSize(label);
+        }
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            xSize = ImGui.CalcTextSize(x) * 0.75f;
+        }
+        var padX = S(10);
+        var h = MathF.Max(labelSize.Y, xSize.Y) + S(8);
+        var size = new Vector2(padX + labelSize.X + S(7) + xSize.X + padX * 0.8f, h);
+        var p = ImGui.GetCursorScreenPos();
+        p.Y += (ImGui.GetFrameHeight() - h) * 0.5f;
+        ImGui.SetCursorScreenPos(p);
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + size, Fade(hovered ? WithAlpha(Accent, 0.26f) : AccentSoft), h * 0.5f);
+        using (Fonts.PushSmall())
+        {
+            dl.AddText(new Vector2(p.X + padX, p.Y + (h - labelSize.Y) * 0.5f), Fade(AccentText), label);
+        }
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var font = ImGui.GetFont();
+            dl.AddText(font, ImGui.GetFontSize() * 0.75f, new Vector2(p.X + padX + labelSize.X + S(7), p.Y + (h - xSize.Y) * 0.5f), Fade(hovered ? Fg : AccentText), x);
+        }
+        return clicked;
+    }
+
     public static float ColorWidth => S(30);
 
     // Color swatch that opens a picker; `abgr` is an ImGui color (0xAABBGGRR).
