@@ -260,6 +260,46 @@ public static class Ui
         return changed;
     }
 
+    // A dropdown where any number of options can be ticked. Nothing ticked means "all" (shown as `allLabel`).
+    // The popup stays open while ticking; returns true when the selection changed.
+    public static bool MultiSelect(string id, string[] options, bool[] selected, string allLabel, float width)
+    {
+        var count = 0;
+        var first = -1;
+        for (var i = 0; i < selected.Length; i++)
+        {
+            if (selected[i])
+            {
+                count++;
+                first = first < 0 ? i : first;
+            }
+        }
+        var preview = count == 0 ? allLabel : count == 1 ? options[first] : $"{count} selected";
+        var changed = false;
+        ImGui.SetNextItemWidth(width);
+        if (ImGui.BeginCombo(id, preview, ImGuiComboFlags.HeightLarge))
+        {
+            if (count > 0)
+            {
+                if (ImGui.Selectable(allLabel, false, ImGuiSelectableFlags.DontClosePopups))
+                {
+                    Array.Clear(selected);
+                    changed = true;
+                }
+                ImGui.Separator();
+            }
+            for (var i = 0; i < options.Length; ++i)
+            {
+                if (ImGui.Checkbox($"{options[i]}##{id}-{i}", ref selected[i]))
+                {
+                    changed = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+        return changed;
+    }
+
     public static float ColorWidth => S(30);
 
     // Color swatch that opens a picker; `abgr` is an ImGui color (0xAABBGGRR).
