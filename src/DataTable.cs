@@ -43,6 +43,13 @@ public sealed class DataTable<T> where T : class
 
     public float RowHeight { get; init; } = MainRowHeight; // unscaled
 
+    // Optional filter row under the header (column filters, as in Inventory Tools): called once per column with the
+    // column index, the cursor at the cell's top-left. The row stays visible while scrolling and when nothing matches,
+    // so a filter can always be cleared.
+    public Action<int>? FilterCell { get; init; }
+
+    public float FilterRowHeight { get; init; } = MainRowHeight; // unscaled
+
     public DataTable(string id, params Column[] columns)
     {
         _id = id;
@@ -77,7 +84,7 @@ public sealed class DataTable<T> where T : class
 
         if (!empty)
         {
-            ImGui.TableSetupScrollFreeze(0, 1);
+            ImGui.TableSetupScrollFreeze(0, FilterCell is null ? 1 : 2);
         }
         for (var i = 0; i < _columns.Length; i++)
         {
@@ -94,6 +101,17 @@ public sealed class DataTable<T> where T : class
             ImGui.TableSetupColumn(c.Header, colFlags, c.Width > 0 ? S(c.Width) : 0f, (uint)i);
         }
         DrawHeader();
+        if (FilterCell is { } filter)
+        {
+            ImGui.TableNextRow(ImGuiTableRowFlags.None, S(FilterRowHeight));
+            for (var i = 0; i < _columns.Length; i++)
+            {
+                if (ImGui.TableSetColumnIndex(i))
+                {
+                    filter(i);
+                }
+            }
+        }
 
         var specs = ImGui.TableGetSortSpecs();
         var resort = !ReferenceEquals(rows, _source);
