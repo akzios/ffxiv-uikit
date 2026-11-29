@@ -8,6 +8,25 @@ using static Noetic.Theme;
 
 namespace Noetic;
 
+// The look of a Ui.Pill.
+public enum PillStyle
+{
+    Plain,    // Frame fill (FrameHover on hover): a filter or toggle on the window background
+    Raised,   // FrameHover fill (FrameActive on hover): a pill inside a card
+    Selected, // accent-tinted fill and accent outline: the active toggle of a group
+    Marked,   // Raised with an accent outline: a pill that stands apart from its Raised neighbours
+    Ghost,    // no fill (HoverFill on hover), solid Stroke2 outline, muted label: an "add" action
+    Dashed,   // no fill (HoverFill on hover), dashed Stroke2 outline, muted label: an optional setting toggle
+}
+
+// What happened to a Ui.ImageChip this frame.
+public enum ChipAction
+{
+    None,
+    Open,   // the pill was clicked
+    Remove, // its x was clicked
+}
+
 // Noetic components: rows, toggles, sliders, segmented controls, buttons, chips, navigation, theme picker.
 public static class Ui
 {
@@ -798,6 +817,298 @@ public static class Ui
         }
         return clicked;
     }
+
+    // An IconButton (ControlHeight square, same hover and colors) whose glyph turns while `spinning`, in the accent
+    // text color: a refresh that is in progress. The glyph's vertices are rotated about the button's centre. No hand
+    // cursor while spinning; the click is still reported, so the caller decides whether to ignore it.
+    public static unsafe bool SpinningIconButton(string id, FontAwesomeIcon icon, bool spinning)
+    {
+        var size = ControlHeight;
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
+        var hovered = ImGui.IsItemHovered();
+        if (hovered && !spinning)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        if (hovered)
+        {
+            dl.AddRectFilled(p, p + new Vector2(size, size), Fade(HoverFill), S(8));
+        }
+        var text = icon.ToIconString();
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var first = dl.VtxBuffer.Size;
+            dl.AddText(p + (new Vector2(size, size) - ts) * 0.5f, Fade(spinning ? AccentText : hovered ? Fg : Muted), text);
+            if (spinning)
+            {
+                var angle = (float)(ImGui.GetTime() * Math.PI * 2 % (Math.PI * 2));
+                var (sin, cos) = MathF.SinCos(angle);
+                var c = p + new Vector2(size, size) * 0.5f;
+                for (var i = first; i < dl.VtxBuffer.Size; i++)
+                {
+                    var v = &dl.VtxBuffer.Data[i];
+                    var d = v->Pos - c;
+                    v->Pos = c + new Vector2(d.X * cos - d.Y * sin, d.X * sin + d.Y * cos);
+                }
+            }
+        }
+        return clicked;
+    }
+
+    // ---------- pills ----------
+
+    // Width of a Pill with this label (current font) and optional count.
+    public static float PillWidth(string label, int? count = null)
+    {
+        var w = S(Space.Md) * 2 + ImGui.CalcTextSize(label).X;
+        if (count is { } c)
+        {
+            using (Fonts.PushMono())
+            {
+                w += ImGui.CalcTextSize(c.ToString()).X + S(Space.Sm);
+            }
+        }
+        return w;
+    }
+
+    // A rounded clickable pill of ControlHeight: the label in the current font and an optional muted mono count after
+    // it. `style` picks the look (see PillStyle). Returns true when clicked; the caller keeps the state.
+    public static bool Pill(string id, string label, int? count = null, PillStyle style = PillStyle.Plain)
+    {
+        var h = ControlHeight;
+        var pad = S(Space.Md);
+        var labelW = ImGui.CalcTextSize(label).X;
+        var w = PillWidth(label, count);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var max = p + new Vector2(w, h);
+        var r = h * 0.5f;
+        switch (style)
+        {
+            case PillStyle.Selected:
+                dl.AddRectFilled(p, max, Fade(AccentSoft), r);
+                dl.AddRect(p, max, Fade(WithAlpha(Accent, 0.45f)), r);
+                break;
+            case PillStyle.Dashed:
+                if (hovered)
+                {
+                    dl.AddRectFilled(p, max, Fade(HoverFill), r);
+                }
+                DrawDashedPill(dl, p, max, Stroke2);
+                break;
+            case PillStyle.Ghost:
+                if (hovered)
+                {
+                    dl.AddRectFilled(p, max, Fade(HoverFill), r);
+                }
+                dl.AddRect(p, max, Fade(Stroke2), r);
+                break;
+            case PillStyle.Raised:
+            case PillStyle.Marked:
+                dl.AddRectFilled(p, max, Fade(hovered ? FrameActive : FrameHover), r);
+                if (style == PillStyle.Marked)
+                {
+                    dl.AddRect(p, max, Fade(WithAlpha(Accent, 0.45f)), r);
+                }
+                break;
+            default:
+                dl.AddRectFilled(p, max, Fade(hovered ? FrameHover : Frame), r);
+                break;
+        }
+        var muted = style is PillStyle.Dashed or PillStyle.Ghost;
+        dl.AddText(new Vector2(p.X + pad, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(muted ? Muted : Fg), label);
+        if (count is { } c)
+        {
+            using (Fonts.PushMono())
+            {
+                dl.AddText(new Vector2(p.X + pad + labelW + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), c.ToString());
+            }
+        }
+        return clicked;
+    }
+
+    // A 1 px dashed outline of a pill (fully rounded ends) from `min` to `max`, in `color` (faded for disabled).
+    public static void DrawDashedPill(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color)
+    {
+        color = Fade(color);
+        var dash = S(4);
+        var r = (max.Y - min.Y) * 0.5f;
+        for (var x = min.X + r; x < max.X - r; x += dash * 2)
+        {
+            var e = MathF.Min(x + dash, max.X - r);
+            dl.AddLine(new Vector2(x, min.Y), new Vector2(e, min.Y), color);
+            dl.AddLine(new Vector2(x, max.Y - 1), new Vector2(e, max.Y - 1), color);
+        }
+        dl.PathArcTo(new Vector2(min.X + r, min.Y + r), r - 0.5f, MathF.PI * 0.5f, MathF.PI * 1.5f, 10);
+        dl.PathStroke(color, ImDrawFlags.None, 1f);
+        dl.PathArcTo(new Vector2(max.X - r, min.Y + r), r - 0.5f, -MathF.PI * 0.5f, MathF.PI * 0.5f, 10);
+        dl.PathStroke(color, ImDrawFlags.None, 1f);
+    }
+
+    // Width of an ImageChip with this label (current font).
+    public static float ImageChipWidth(string label, float maxLabelWidth = 200f)
+        => S(6) + S(20) + S(Space.Sm) + ImGui.CalcTextSize(Fit(label, S(maxLabelWidth))).X + S(Space.Xs) + ImageChipCloseSize();
+
+    private static float ImageChipCloseSize() => ControlHeight - S(Space.Xs);
+
+    // A ControlHeight pill with a 20 px image, a label (shortened to `maxLabelWidth`, unscaled) and a remove x at its
+    // right end that shows while the pill is hovered: a recently viewed thing. `drawImage(drawList, topLeft, size)`
+    // draws the image (the kit does not know textures). Returns Open for a click on the pill, Remove for the x.
+    public static ChipAction ImageChip(string id, string label, Action<ImDrawListPtr, Vector2, float> drawImage, string? removeTooltip = null,
+        float maxLabelWidth = 200f)
+    {
+        var h = ControlHeight;
+        var icon = S(20);
+        var name = Fit(label, S(maxLabelWidth));
+        var w = ImageChipWidth(label, maxLabelWidth);
+        var close = ImageChipCloseSize();
+        var p = ImGui.GetCursorScreenPos();
+        var chipHovered = ImGui.IsMouseHoveringRect(p, p + new Vector2(w, h)) && ImGui.IsWindowHovered();
+
+        var open = ImGui.InvisibleButton(id, new Vector2(w - close, h));
+        var openHovered = ImGui.IsItemHovered();
+        ImGui.SameLine(0, 0);
+        var closeP = ImGui.GetCursorScreenPos();
+        var remove = ImGui.InvisibleButton(id + "-x", new Vector2(close, h));
+        var closeHovered = ImGui.IsItemHovered();
+        if (openHovered || closeHovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        if (closeHovered && removeTooltip is { Length: > 0 })
+        {
+            Tooltip(removeTooltip);
+        }
+
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + new Vector2(w, h), Fade(chipHovered ? FrameHover : Frame), h * 0.5f);
+        drawImage(dl, p + new Vector2(S(6), (h - icon) * 0.5f), icon);
+        dl.AddText(p + new Vector2(S(6) + icon + S(Space.Sm), (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg), name);
+        if (chipHovered)
+        {
+            var c = closeP + new Vector2(close * 0.5f, h * 0.5f);
+            if (closeHovered)
+            {
+                dl.AddCircleFilled(c, close * 0.36f, Fade(HoverFill));
+            }
+            var a = S(3.5f);
+            var color = Fade(closeHovered ? Fg : Muted);
+            dl.AddLine(c + new Vector2(-a, -a), c + new Vector2(a, a), color, S(1.5f));
+            dl.AddLine(c + new Vector2(-a, a), c + new Vector2(a, -a), color, S(1.5f));
+        }
+        return remove ? ChipAction.Remove : open ? ChipAction.Open : ChipAction.None;
+    }
+
+    // ---------- dropdowns and menus ----------
+
+    // Opens a combo of ControlHeight whose popup the caller fills (menu rows, a search box, buttons). `minSize` and
+    // `maxSize` (scaled) constrain the popup; `strong` draws the preview in the Strong font. Returns true when open:
+    // draw the contents, then call EndDropdown.
+    public static bool BeginDropdown(string id, string preview, float width, Vector2? minSize = null, Vector2? maxSize = null,
+        bool strong = false, ImGuiComboFlags flags = ImGuiComboFlags.HeightLarge)
+    {
+        ImGui.SetNextItemWidth(width);
+        if (minSize is not null || maxSize is not null)
+        {
+            ImGui.SetNextWindowSizeConstraints(minSize ?? Vector2.Zero, maxSize ?? new Vector2(float.MaxValue, float.MaxValue));
+        }
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), ControlPadY()));
+        using (strong ? Fonts.PushStrong() : null)
+        {
+            return ImGui.BeginCombo(id, preview, flags);
+        }
+    }
+
+    // Closes a dropdown opened by BeginDropdown (only when it returned true).
+    public static void EndDropdown() => ImGui.EndCombo();
+
+    // A menu row (in a dropdown or popup), 30 px tall and at least 200 px wide: an icon, the label, an optional muted
+    // mono count on the right. `current` marks the active entry with an accent tint and an accent icon. Returns true
+    // when clicked.
+    public static bool MenuRow(string id, FontAwesomeIcon icon, string label, string? count = null, bool current = false)
+    {
+        var w = MathF.Max(S(200), ImGui.GetContentRegionAvail().X);
+        var h = S(30);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        DrawMenuRow(p, w, h, S(Space.Md), icon, label, count, false, current, false);
+        return clicked;
+    }
+
+    // A toggle menu row, 28 px tall and full width: an icon (indented by 16 px with `indent`, Faint with `muted`), the
+    // label and an accent check on the right while `value` is on. A click toggles `value` and returns true.
+    public static bool MenuRow(string id, FontAwesomeIcon icon, string label, ref bool value, bool indent = false, bool muted = false)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var h = S(28);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        if (clicked)
+        {
+            value = !value;
+        }
+        DrawMenuRow(p, w, h, S(Space.Sm) + (indent ? S(Space.Lg) : 0), icon, label, null, value, false, muted);
+        return clicked;
+    }
+
+    // Draws a menu row over the item just submitted (an InvisibleButton at `p` of w x h).
+    private static void DrawMenuRow(Vector2 p, float w, float h, float padX, FontAwesomeIcon icon, string label, string? count, bool on, bool current, bool muted)
+    {
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        if (current || hovered)
+        {
+            dl.AddRectFilled(p, p + new Vector2(w, h), Fade(current ? AccentSoft : HoverFill), S(6));
+        }
+        var x = p.X + padX;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var glyph = icon.ToIconString();
+            dl.AddText(new Vector2(x, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(current ? AccentText : muted ? Faint : Muted), glyph);
+            if (on)
+            {
+                var mark = FontAwesomeIcon.Check.ToIconString();
+                var cs = ImGui.CalcTextSize(mark);
+                dl.AddText(new Vector2(p.X + w - cs.X - S(Space.Sm), p.Y + (h - cs.Y) * 0.5f), Fade(AccentText), mark);
+            }
+        }
+        dl.AddText(new Vector2(x + S(18) + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg), label);
+        if (count is { Length: > 0 })
+        {
+            using (Fonts.PushMono())
+            {
+                var cw = ImGui.CalcTextSize(count).X;
+                dl.AddText(new Vector2(p.X + w - S(Space.Md) - cw, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), count);
+            }
+        }
+    }
+
+    // ---------- small drawing helpers ----------
+
+    // A 1 px Stroke line across `width` (scaled; 0 = the available width) with a gap of `above` (unscaled, from Space)
+    // before it and `below` (default: the same) after it: separates groups in a card, panel, popup or tooltip.
+    public static void Divider(float above = Space.Md, float? below = null, float width = 0f)
+    {
+        Gap(above);
+        var p = ImGui.GetCursorScreenPos();
+        var w = width > 0f ? width : ImGui.GetContentRegionAvail().X;
+        ImGui.GetWindowDrawList().AddLine(p, p + new Vector2(w, 0), Fade(Stroke));
+        Gap(below ?? above);
+    }
+
+    // Draws text in the current font with its right edge at `right`, top at `y` (screen coordinates), with the draw
+    // list: for right-aligned figures inside a custom-drawn row or card.
+    public static void DrawTextRight(ImDrawListPtr dl, float right, float y, string text, uint color)
+        => dl.AddText(new Vector2(right - ImGui.CalcTextSize(text).X, y), Fade(color), text);
 
     public static void Tooltip(string text)
     {

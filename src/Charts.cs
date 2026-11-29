@@ -10,6 +10,9 @@ namespace Noetic;
 // One slot of a paired bar chart: two values (e.g. income and expenses) under one axis label.
 public readonly record struct BarSlot(string Label, string Title, long A, long B);
 
+// One point of a range chart: the low and high of a period and its middle value (e.g. a day's median sale).
+public readonly record struct RangePoint(long Low, long Mid, long High);
+
 // One series of a stacked area chart; Values align with the chart's times.
 public sealed record AreaSeries(string Label, uint Color, IReadOnlyList<long> Values);
 
@@ -117,6 +120,263 @@ public static class Charts
             dl.AddCircleFilled(pt, S(3), Fade(color));
             using var font = Fonts.PushBody();
             ImGui.SetTooltip(tooltip?.Invoke(best) ?? values[best].ToString("N0"));
+        }
+    }
+
+    // A trend line (oldest to newest) drawn straight into a table cell: no item is added, so the row underneath stays
+    // clickable. 18 px tall, centred in `rowHeight` (scaled), `width` wide. Colored by direction: Safe when the last
+    // value is over 2% above the first, Danger when over 2% below, Muted otherwise; pass `color` to override.
+    public static void CellTrend(IReadOnlyList<long> values, float width, float rowHeight, uint color = 0)
+    {
+        var n = values.Count;
+        if (n < 2)
+        {
+            return;
+        }
+        var p = ImGui.GetCursorScreenPos();
+        var h = S(18);
+        var top = p.Y + (rowHeight - h) * 0.5f;
+        long lo = long.MaxValue, hi = long.MinValue;
+        for (var i = 0; i < n; i++)
+        {
+            lo = Math.Min(lo, values[i]);
+            hi = Math.Max(hi, values[i]);
+        }
+        var span = Math.Max(1, hi - lo);
+        var dl = ImGui.GetWindowDrawList();
+        for (var i = 0; i < n; i++)
+        {
+            dl.PathLineTo(new Vector2(p.X + i * (width - S(2)) / (n - 1) + S(1), top + h - (values[i] - lo) / (float)span * h));
+        }
+        if (color == 0)
+        {
+            var first = values[0];
+            var last = values[n - 1];
+            color = last > first * 1.02 ? Safe : last < first * 0.98 ? Danger : Muted;
+        }
+        dl.PathStroke(Fade(color), ImDrawFlags.None, S(1.5f));
+    }
+
+    // ---------- score bar ----------
+
+    // One line of a score breakdown, `width` wide: a muted label in a `labelWidth` column (unscaled), a 6 px bar
+    // filled to `fill` (0..1) in the accent color, and the value (mono, Fg) right-aligned in a `valueWidth` column.
+    // Hovering the line shows `tooltip`.
+    public static void ScoreBar(string label, float fill, string value, float width, string? tooltip = null, float labelWidth = 118f, float valueWidth = 48f)
+    {
+        var labelW = S(labelWidth);
+        var valueW = S(valueWidth);
+        var p = ImGui.GetCursorScreenPos();
+        var lineH = ImGui.GetTextLineHeight();
+        ImGui.Dummy(new Vector2(width, lineH + S(Space.Xs)));
+        if (tooltip is { Length: > 0 } && ImGui.IsItemHovered())
+        {
+            Ui.Tooltip(tooltip);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddText(p, Fade(Muted), label);
+        var barX = p.X + labelW;
+        var barW = width - labelW - valueW - S(Space.Md);
+        var h = S(6);
+        var y = p.Y + (lineH - h) * 0.5f;
+        dl.AddRectFilled(new Vector2(barX, y), new Vector2(barX + barW, y + h), Fade(Track), h * 0.5f);
+        if (fill > 0)
+        {
+            dl.AddRectFilled(new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * Math.Clamp(fill, 0f, 1f)), y + h), Fade(Accent), h * 0.5f);
+        }
+        using (Fonts.PushMono())
+        {
+            var vw = ImGui.CalcTextSize(value).X;
+            dl.AddText(new Vector2(p.X + width - vw, p.Y + (lineH - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg), value);
+        }
+    }
+
+    // ---------- range chart ----------
+
+    // Evenly spaced ranges (e.g. one per day): a vertical low-high line per point with its middle value as a dot, a
+    // faint line through the middles, and an optional dashed `reference` line (e.g. a current price). Five grid lines
+    // with `formatValue` labels (Mono, Muted) on the left, about five `label(i)` labels (Small, Muted) below, and on
+    // hover a crosshair, a larger dot and `tooltip(i)`. `color` (0 = Accent) draws the ranges, `referenceColor`
+    // (0 = Info) the reference line.
+    public static void RangeChart(string id, IReadOnlyList<RangePoint> points, long? reference, Vector2 size, Func<long, string> formatValue,
+        Func<int, string> label, Func<int, string>? tooltip = null, uint color = 0, uint referenceColor = 0)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        var n = points.Count;
+        if (n == 0)
+        {
+            return;
+        }
+        color = color == 0 ? Accent : color;
+        referenceColor = referenceColor == 0 ? Info : referenceColor;
+
+        float labelH;
+        using (Fonts.PushSmall())
+        {
+            labelH = ImGui.GetTextLineHeight();
+        }
+        var axisW = S(56);
+        var plot0 = p + new Vector2(axisW, S(Space.Xs));
+        var plot1 = p + new Vector2(size.X - S(Space.Sm), size.Y - labelH - S(Space.Sm));
+        long lo = long.MaxValue, hi = long.MinValue;
+        for (var i = 0; i < n; i++)
+        {
+            lo = Math.Min(lo, points[i].Low);
+            hi = Math.Max(hi, points[i].High);
+        }
+        if (reference is { } l)
+        {
+            lo = Math.Min(lo, l);
+            hi = Math.Max(hi, l);
+        }
+        var pad = Math.Max(1, (long)((hi - lo) * 0.08));
+        lo = Math.Max(0, lo - pad);
+        hi += pad;
+        float Y(long v) => plot1.Y - (plot1.Y - plot0.Y) * (float)(v - lo) / Math.Max(1, hi - lo);
+        var step = (plot1.X - plot0.X) / Math.Max(1, n - 1);
+        float X(int i) => plot0.X + i * step;
+
+        // grid and axis labels
+        using (Fonts.PushMono())
+        {
+            for (var g = 0; g <= 4; g++)
+            {
+                var v = lo + (hi - lo) * g / 4;
+                var y = Y(v);
+                dl.AddLine(new Vector2(plot0.X, y), new Vector2(plot1.X, y), Fade(Stroke));
+                var text = formatValue(v);
+                var tw = ImGui.CalcTextSize(text).X;
+                dl.AddText(new Vector2(plot0.X - S(Space.Sm) - tw, y - labelH * 0.5f), Fade(Muted), text);
+            }
+        }
+        using (Fonts.PushSmall())
+        {
+            var every = Math.Max(1, (int)MathF.Ceiling(n / 5f));
+            for (var i = 0; i < n; i++)
+            {
+                if (i % every != 0 && i != n - 1)
+                {
+                    continue;
+                }
+                var text = label(i);
+                var tw = ImGui.CalcTextSize(text).X;
+                var x = Math.Clamp(X(i) - tw * 0.5f, plot0.X, plot1.X - tw);
+                if (i == n - 1 || X(i) + tw < X(n - 1) - tw)
+                {
+                    dl.AddText(new Vector2(x, plot1.Y + S(Space.Sm)), Fade(Muted), text);
+                }
+            }
+        }
+
+        if (reference is { } now)
+        {
+            DashedLine(dl, plot0.X, plot1.X, Y(now), Fade(referenceColor), S(5), S(1.5f));
+        }
+
+        // middle line, ranges and dots
+        for (var i = 0; i < n; i++)
+        {
+            dl.PathLineTo(new Vector2(X(i), Y(points[i].Mid)));
+        }
+        dl.PathStroke(Fade(WithAlpha(color, 0.6f)), ImDrawFlags.None, S(1.5f));
+        var hover = hovered ? (int)MathF.Round(Math.Clamp((ImGui.GetMousePos().X - plot0.X) / Math.Max(1f, step), 0, n - 1)) : -1;
+        for (var i = 0; i < n; i++)
+        {
+            var d = points[i];
+            dl.AddLine(new Vector2(X(i), Y(d.High)), new Vector2(X(i), Y(d.Low)), Fade(WithAlpha(color, 0.55f)), S(1.5f));
+            dl.AddCircleFilled(new Vector2(X(i), Y(d.Mid)), S(i == hover ? 4.5f : 3.5f), Fade(color));
+        }
+        if (hover >= 0)
+        {
+            dl.AddLine(new Vector2(X(hover), plot0.Y), new Vector2(X(hover), plot1.Y), Fade(Stroke2));
+            if (tooltip is not null)
+            {
+                using var font = Fonts.PushBody();
+                ImGui.SetTooltip(tooltip(hover));
+            }
+        }
+    }
+
+    // ---------- time line ----------
+
+    // A compact time-scaled line (e.g. a price at each check over a week) for tooltips and panels: a base line, the
+    // series in `color` (0 = Accent) with a dot and its `formatValue` label (Small, Fg) at the latest point, an
+    // optional dashed `reference` line (e.g. a target) in `referenceColor` (0 = Muted) labelled on the right, and the
+    // first and last `formatTime` labels below. Not interactive (a Dummy item, so it works inside a tooltip).
+    public static void TimeLine(IReadOnlyList<(long Time, long Value)> points, long? reference, Vector2 size, Func<long, string> formatValue,
+        Func<long, string> formatTime, uint color = 0, uint referenceColor = 0)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(size);
+        var n = points.Count;
+        if (n == 0)
+        {
+            return;
+        }
+        color = color == 0 ? Accent : color;
+        referenceColor = referenceColor == 0 ? Muted : referenceColor;
+        float labelH;
+        using (Fonts.PushSmall())
+        {
+            labelH = ImGui.GetTextLineHeight();
+        }
+        var plot0 = p;
+        var plot1 = p + new Vector2(size.X - S(56), size.Y - labelH - S(Space.Xs));
+        long lo = long.MaxValue, hi = long.MinValue;
+        for (var i = 0; i < n; i++)
+        {
+            lo = Math.Min(lo, points[i].Value);
+            hi = Math.Max(hi, points[i].Value);
+        }
+        if (reference is { } t)
+        {
+            lo = Math.Min(lo, t);
+            hi = Math.Max(hi, t);
+        }
+        var pad = Math.Max(1, (long)((hi - lo) * 0.1));
+        lo -= pad;
+        hi += pad;
+        long t0 = points[0].Time, t1 = Math.Max(points[n - 1].Time, t0 + 1);
+        float X(long at) => plot0.X + (plot1.X - plot0.X) * (at - t0) / (float)(t1 - t0);
+        float Y(long v) => plot1.Y - (plot1.Y - plot0.Y) * (v - lo) / (float)Math.Max(1, hi - lo);
+
+        dl.AddLine(new Vector2(plot0.X, plot1.Y), new Vector2(plot1.X, plot1.Y), Fade(Stroke));
+        if (reference is { } tv)
+        {
+            var y = Y(tv);
+            DashedLine(dl, plot0.X, plot1.X, y, Fade(referenceColor), S(4), S(1));
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(plot1.X + S(Space.Sm), y - labelH * 0.5f), Fade(referenceColor), formatValue(tv));
+            }
+        }
+        for (var i = 0; i < n; i++)
+        {
+            dl.PathLineTo(new Vector2(X(points[i].Time), Y(points[i].Value)));
+        }
+        dl.PathStroke(Fade(color), ImDrawFlags.None, S(1.5f));
+        var last = new Vector2(X(points[n - 1].Time), Y(points[n - 1].Value));
+        dl.AddCircleFilled(last, S(3), Fade(color));
+        using (Fonts.PushSmall())
+        {
+            dl.AddText(new Vector2(plot1.X + S(Space.Sm), last.Y - labelH * 0.5f), Fade(Fg), formatValue(points[n - 1].Value));
+            var from = formatTime(t0);
+            var to = formatTime(points[n - 1].Time);
+            dl.AddText(new Vector2(plot0.X, plot1.Y + S(Space.Xs)), Fade(Muted), from);
+            dl.AddText(new Vector2(plot1.X - ImGui.CalcTextSize(to).X, plot1.Y + S(Space.Xs)), Fade(Muted), to);
+        }
+    }
+
+    // A horizontal dashed line from x0 to x1 at y: dashes of `dash` (scaled) every 1.8 dashes, `thickness` thick.
+    private static void DashedLine(ImDrawListPtr dl, float x0, float x1, float y, uint color, float dash, float thickness)
+    {
+        for (var x = x0; x < x1; x += dash * 1.8f)
+        {
+            dl.AddLine(new Vector2(x, y), new Vector2(MathF.Min(x + dash, x1), y), color, thickness);
         }
     }
 

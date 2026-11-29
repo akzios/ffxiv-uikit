@@ -9,13 +9,13 @@ with one accent color, built on Dalamud's ImGui bindings.
 |---|---|
 | `src/Theme.cs` | Design tokens (surfaces, text, status colors), the spacing scale (`Space`: 4, 8, 12, 16, 24), semantic `Tone`s, color themes (`AccentTheme`: Blurple, Teal, Steel blue, Pastel pink) and `StyleScope`, which applies the look to a window. |
 | `src/Fonts.cs` | Inter, Space Grotesk and IBM Plex Mono as Dalamud font handles (`Fonts.PushBody()`, `PushHeading()`, `PushMono()`, `PushMonoLarge()`, ...). |
-| `src/Ui.cs` | Components: page header, section labels, `Gap`, toolbar helpers (`ControlHeight`, `ToolbarSummary`, `TextButton`, `SwitchLabel`), settings rows, toggles, sliders, segmented controls, buttons (incl. `DangerButton`), filter chips, sidebar navigation, collapsible sections, theme picker, `Fit`. |
-| `src/Card.cs` | `Card` (the one container, with an optional title row and action), `StatCard` (label, big mono value, unit, lines, progress) and `Callout` (info / warn / danger box). |
-| `src/Badges.cs` | `Badge` (tinted status pill) and `Badge.Dot` (status dot). |
+| `src/Ui.cs` | Components: page header, section labels, `Gap`, toolbar helpers (`ControlHeight`, `ToolbarSummary`, `TextButton`, `SwitchLabel`), settings rows, toggles, sliders, segmented controls, buttons (incl. `DangerButton`), filter chips, pills, image chips, dropdowns and menu rows, dividers, sidebar navigation, collapsible sections, theme picker, `Fit`. |
+| `src/Card.cs` | `Card` (the one container, with an optional title row and action), `StatCard` (label, big mono value, unit, lines, progress) and `StatCard.DrawCompact` (a small tile for panels) and `Callout` (info / warn / danger box). |
+| `src/Badges.cs` | `Badge` (tinted status pill, or `Badge.DrawAt` with the draw list) and `Badge.Dot` (status dot). |
 | `src/KeyValue.cs` | Label / value lists for detail panels and diagnostics. |
 | `src/DataTable.cs` | Virtualized sortable selectable table for long lists, with an in-table empty state; `TableStyle`, the shared header look. |
 | `src/SimpleTable.cs` | Small static tables inside panels and tooltips, same look as `DataTable`. |
-| `src/Charts.cs` | `Sparkline`, `PairedBars`, `StackedArea`, `Meter` and legend items, drawn with the draw list in kit tokens. |
+| `src/Charts.cs` | `Sparkline`, `PairedBars`, `StackedArea`, `RangeChart`, `TimeLine`, `CellTrend`, `ScoreBar`, `Meter` and legend items, drawn with the draw list in kit tokens. |
 | `src/Kit.cs` | `Kit.Init(pluginInterface)`: call once at plugin start. |
 | `fonts/` | The typefaces and their SIL Open Font License files. |
 
@@ -37,7 +37,32 @@ with one accent color, built on Dalamud's ImGui bindings.
    Noetic.Ui.Toggle("##x", ref enabled);
    ```
 
+The kit uses `unsafe` code (`Ui.SpinningIconButton`), so the plugin needs `AllowUnsafeBlocks` (Dalamud.NET.Sdk turns
+it on).
+
 In CI, check out submodules (`actions/checkout` with `submodules: true`).
+
+## Components added for list pages
+
+- `Ui.Pill(id, label, count, style)` and `Ui.PillWidth`: a ControlHeight toggle or tag pill with an optional mono count.
+  `PillStyle`: `Plain` (on the window), `Raised` (inside a card), `Selected` (the active toggle), `Marked` (Raised with
+  an accent outline), `Ghost` (solid outline, an "add" action), `Dashed` (dashed outline, an optional setting).
+  `Ui.DrawDashedPill` draws just the dashed outline.
+- `Ui.ImageChip(id, label, drawImage, removeTooltip)` and `Ui.ImageChipWidth`: a pill with an image (drawn by your
+  callback), a label and a remove x on hover; returns a `ChipAction` (None, Open, Remove). For "recently viewed" rows.
+- `Ui.SpinningIconButton(id, icon, spinning)`: an `IconButton` whose glyph turns while a refresh runs.
+- `Ui.BeginDropdown(id, preview, width, minSize, maxSize, strong, flags)` / `Ui.EndDropdown()`: a ControlHeight combo
+  whose popup you fill yourself, with `Ui.MenuRow(id, icon, label, count, current)` (a menu entry with a count) and
+  `Ui.MenuRow(id, icon, label, ref value)` (a toggle entry with a check mark).
+- `Ui.Divider(above, below, width)`: a Stroke line between groups, with Space gaps around it.
+- `Ui.DrawTextRight(dl, right, y, text, color)`: right-aligned text in custom-drawn rows.
+- `Badge.DrawAt(dl, pos, text, tone, limit, roomy)` and `Badge.HeightAt(roomy)`: a badge drawn with the draw list inside
+  custom-drawn rows; returns where the next one starts.
+- `StatCard.DrawCompact(size, label, value, unit, progress, progressColor, note, valueColor)`: a small stat tile for
+  panels (regular mono value, a bar or a note).
+- `Charts.RangeChart` (evenly spaced low / mid / high ranges with a dashed reference line and a hover tooltip),
+  `Charts.TimeLine` (a time-scaled line with a dashed reference, for tooltips), `Charts.CellTrend` (a trend line
+  drawn into a table cell without an item) and `Charts.ScoreBar` (label, bar and value on one line).
 
 ## Rules
 

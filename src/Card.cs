@@ -228,6 +228,51 @@ public static class StatCard
         }
     }
 
+    // A compact stat tile for inside a card or panel: a FrameHover box (8 px radius) with the small uppercase label,
+    // the value in the regular mono size (`valueColor`, 0 = Fg) with an optional small unit after it, then either a
+    // thin progress bar (`progress`, 0..1, in `progressColor`, 0 = Accent) or a small muted note. Not interactive.
+    public static void DrawCompact(Vector2 size, string label, string value, string? unit = null, float? progress = null,
+        uint progressColor = 0, string? note = null, uint valueColor = 0)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(size);
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + size, Fade(FrameHover), S(8));
+        var x = p.X + S(Space.Md);
+        var y = p.Y + S(Space.Sm);
+        using (Fonts.PushSmallStrong())
+        {
+            dl.AddText(new Vector2(x, y), Fade(Muted), label.ToUpperInvariant());
+            y += ImGui.GetTextLineHeight() + S(Space.Xs);
+        }
+        float vw, vh;
+        using (Fonts.PushMono())
+        {
+            dl.AddText(new Vector2(x, y), Fade(valueColor == 0 ? Fg : valueColor), value);
+            vw = ImGui.CalcTextSize(value).X;
+            vh = ImGui.GetTextLineHeight();
+        }
+        if (unit is not null)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x + vw + S(Space.Xs), y + vh - ImGui.GetTextLineHeight()), Fade(Muted), unit);
+            }
+        }
+        y += vh + S(Space.Xs);
+        if (progress is { } f)
+        {
+            Charts.DrawMeter(dl, new Vector2(x, y + S(2)), size.X - S(Space.Md) * 2, f, progressColor == 0 ? Accent : progressColor, 0f, 0u);
+        }
+        else if (note is not null)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, y), Fade(Muted), note);
+            }
+        }
+    }
+
     private static bool FitsLarge(string value, float width)
     {
         using (Fonts.PushMonoLarge())
