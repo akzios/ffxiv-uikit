@@ -13,6 +13,7 @@ public enum AccentTheme
     Teal,
     Blue,
     Pink,
+    Emerald,
 }
 
 // Design tokens: dark surfaces with one accent color from the chosen theme. All colors are ImGui ABGR.
@@ -61,6 +62,7 @@ public static class Theme
         AccentTheme.Teal => (0x3ad8bd, 0x7cebd8, 0x06100e, 0x3ad8bd),
         AccentTheme.Blue => (0x7f9cc6, 0xa9c0e0, 0x0b1220, 0xa9c0e0),
         AccentTheme.Pink => (0xf49ac1, 0xffc0da, 0x2a0f1c, 0xf49ac1),
+        AccentTheme.Emerald => (0x34d399, 0x6ee7b7, 0x04130d, 0x34d399),
         _ => (0x5865f2, 0x949bff, 0xffffff, 0x949bff),
     };
 
