@@ -38,7 +38,10 @@ public static class PageHead
     }
 
     // Draws the header across the content width and moves the cursor under it.
-    public static void Draw(string title, string? subtitle, params Figure[] figures)
+    public static void Draw(string title, string? subtitle, params Figure[] figures) => Draw(null, title, subtitle, figures);
+
+    // The same with a 44 px picture before the title (an item's icon when the page shows one item).
+    public static void Draw(IconDrawer? icon, string title, string? subtitle, params Figure[] figures)
     {
         var start = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
@@ -60,27 +63,34 @@ public static class PageHead
                 subH = ImGui.GetTextLineHeight() + S(4);
             }
         }
-        var textW = width - tilesW - S(Space.Lg);
         var y = start.Y + h - titleH - subH;
         var dl = ImGui.GetWindowDrawList();
+        var x = start.X;
+        if (icon is not null)
+        {
+            var size = S(44);
+            icon(dl, new Vector2(x, y + (titleH + subH - size) * 0.5f), size); // centred on the title and subtitle
+            x += size + S(Space.Md);
+        }
+        var textW = width - tilesW - S(Space.Lg) - (x - start.X);
         using (Fonts.PushTitle())
         {
-            dl.AddText(new Vector2(start.X, y), Fade(Fg), Ui.Fit(title, textW));
+            dl.AddText(new Vector2(x, y), Fade(Fg), Ui.Fit(title, textW));
         }
         if (subtitle is { Length: > 0 })
         {
             using (Fonts.PushBody())
             {
-                dl.AddText(new Vector2(start.X, y + titleH + S(4)), Fade(Muted), Ui.Fit(subtitle, textW));
+                dl.AddText(new Vector2(x, y + titleH + S(4)), Fade(Muted), Ui.Fit(subtitle, textW));
             }
         }
 
         // right: the tiles
-        var x = start.X + width - tilesW;
+        var tx = start.X + width - tilesW;
         foreach (var f in figures)
         {
-            Tile(dl, new Vector2(x, start.Y), new Vector2(tileW, h), f);
-            x += tileW + gap;
+            Tile(dl, new Vector2(tx, start.Y), new Vector2(tileW, h), f);
+            tx += tileW + gap;
         }
         ImGui.Dummy(new Vector2(width, h));
     }
