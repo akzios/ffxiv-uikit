@@ -272,6 +272,33 @@ public sealed class DataTable<T> where T : class
         }
     }
 
+    // A tick box in the current cell, for tables where rows are picked several at a time: an accent square with a check
+    // when on, an outline when off, faded when the row cannot be picked. Drawing only: the caller toggles its own
+    // selection from the row Draw returns as clicked (the whole row is the click target).
+    public void CheckCell(bool on, bool enabled = true)
+    {
+        var box = S(16);
+        CenterLine(box);
+        var p = ImGui.GetCursorScreenPos() + new Vector2(S(Space.Xs), 0f);
+        var dl = ImGui.GetWindowDrawList();
+        var alpha = enabled ? 1f : 0.4f;
+        if (on)
+        {
+            dl.AddRectFilled(p, p + new Vector2(box), Fade(WithAlpha(Accent, alpha)), S(4));
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                var check = FontAwesomeIcon.Check.ToIconString();
+                var size = ImGui.CalcTextSize(check);
+                dl.AddText(p + (new Vector2(box) - size) * 0.5f, Fade(WithAlpha(AccentInk, alpha)), check);
+            }
+        }
+        else
+        {
+            dl.AddRect(p, p + new Vector2(box), Fade(WithAlpha(Muted, alpha)), S(4), ImDrawFlags.None, S(1.5f));
+        }
+        ImGui.Dummy(new Vector2(box + S(Space.Xs), box));
+    }
+
     // A gil amount and the coin in the current cell, vertically centred (see Gil for the sign and color rules).
     public void GilText(long amount, uint color = 0, bool signed = false, bool mono = true)
         => GilText(Gil.Format(amount, signed), Gil.Color(amount, signed, color), mono);

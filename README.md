@@ -13,7 +13,7 @@ with one accent color, built on Dalamud's ImGui bindings.
 | `src/Card.cs` | `Card` (the one container, with an optional title row and action), `StatCard` (label, big mono value, unit, lines, progress) and `StatCard.DrawCompact` (a small tile for panels) and `Callout` (info / warn / danger box). |
 | `src/Badges.cs` | `Badge` (tinted status pill, or `Badge.DrawAt` with the draw list) and `Badge.Dot` (status dot). |
 | `src/KeyValue.cs` | Label / value lists for detail panels and diagnostics. |
-| `src/DataTable.cs` | Virtualized sortable selectable table for long lists, with an in-table empty state; `TableStyle`, the shared header look. |
+| `src/DataTable.cs` | Virtualized sortable selectable table for long lists, with an in-table empty state; `TableStyle`, the shared header look. Cell helpers: `Text`, `RightText`, `GilText` / `GilRightText`, and `CheckCell` (a tick box for picking several rows: the caller toggles its selection from the clicked row). |
 | `src/SimpleTable.cs` | Small static tables inside panels and tooltips, same look as `DataTable`. |
 | `src/Charts.cs` | `Sparkline`, `PairedBars`, `StackedArea`, `RangeChart`, `TimeLine`, `CellTrend`, `ScoreBar`, `Meter` and legend items, drawn with the draw list in kit tokens. |
 | `src/Gil.cs` | Gil amounts with the game's gil coin (icon 65002): `Gil.Format` / `Compact` / `Color` (sign and color rules: U+2212 and Danger for negatives, `+` and Safe for signed positives), `Gil.Draw` (inline), `Gil.DrawAt` / `DrawRight` (draw list), `Gil.Width` / `UnitWidth` for exact alignment. Table cells: `DataTable.GilText` / `GilRightText`, `SimpleTable.GilText`; `KeyValue.GilRow`; `StatCard.Draw(..., gil: true)` and `DrawCompact(..., gil: true)`. Falls back to the word "gil" without a texture provider. |

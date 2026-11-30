@@ -2,6 +2,10 @@
 
 The kit is consumed as a git submodule pinned to a commit or a release tag.
 
+## Unreleased
+
+- `DataTable.CheckCell(on, enabled)`: a tick box in a cell for tables where rows are picked several at a time.
+
 ## v0.2.0 (2026-11-29)
 
 - Removed the Emerald accent theme. A config that saved it reads back as an unknown value: map it to a theme of
