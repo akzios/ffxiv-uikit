@@ -22,13 +22,15 @@ public static class RowLook
 }
 
 // One row of a list on the left of a page (places, actions, retainers, plans, ideas): an icon, a title over one muted
-// line, and up to two right-aligned figures. Hover and selection use RowLook. Returns true when clicked.
+// line, and up to two right-aligned figures. `badge` (optional) is a tinted status pill just left of the figures, in
+// `badgeTone` (a grade, a state). Hover and selection use RowLook. Returns true when clicked.
 public static class ListRow
 {
     public static float Height => S(56);
 
     public static bool Draw(string id, bool selected, IconDrawer? icon, string title, string? sub = null, uint subColor = 0,
-        string? right = null, uint rightColor = 0, string? right2 = null, uint right2Color = 0, float right2Width = 0f)
+        string? right = null, uint rightColor = 0, string? right2 = null, uint right2Color = 0, float right2Width = 0f,
+        string? badge = null, Tone badgeTone = Tone.Neutral)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var h = Height;
@@ -76,6 +78,18 @@ public static class ListRow
             }
         }
 
+        if (badge is { Length: > 0 })
+        {
+            float bw;
+            using (Fonts.PushSmallStrong())
+            {
+                bw = ImGui.CalcTextSize(badge).X + S(16);
+            }
+            var bh = Badge.HeightAt(true);
+            Badge.DrawAt(dl, new Vector2(rightEdge - bw, p.Y + (h - bh) * 0.5f), badge, badgeTone, roomy: true);
+            rightEdge -= bw + S(Space.Md);
+        }
+
         var textW = MathF.Max(0, rightEdge - x);
         float bodyH = ImGui.GetTextLineHeight(), smallH;
         using (Fonts.PushSmall())
@@ -104,6 +118,20 @@ public static class ListRow
             var text = glyph.ToIconString();
             var scale = 0.85f;
             var gs = ImGui.CalcTextSize(text) * scale;
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(ToneColor(tone)), text);
+        }
+    };
+
+    // A short tinted label as a row's icon ("WIPE", "DRG"): the tone's fill with its text in the small strong font,
+    // shrunk to fit the square when longer.
+    public static IconDrawer Tag(string text, Tone tone) => (dl, pos, size) =>
+    {
+        dl.AddRectFilled(pos, pos + new Vector2(size, size), Fade(ToneFill(tone)), S(8));
+        using (Fonts.PushSmallStrong())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var scale = MathF.Min(1f, (size - S(6)) / MathF.Max(1f, ts.X));
+            var gs = ts * scale;
             dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(ToneColor(tone)), text);
         }
     };
