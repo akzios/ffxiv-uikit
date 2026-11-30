@@ -569,6 +569,22 @@ public static class Ui
         return ImGui.Button(label, new(width, 0));
     }
 
+    // A button that names what the player must do first ("Go to a summoning bell") in place of an action that cannot
+    // run yet: same size as Button, warning-tinted text and a thin warning outline so it reads as a button and as a
+    // to-do, never as a faded, disabled control. The caller decides what a click does (often nothing, or open a page).
+    public static bool HintButton(string label, float width = 0f)
+    {
+        using var font = Fonts.PushStrong();
+        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(14), ControlPadY()));
+        using var fb = ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 1f);
+        using var c1 = ImRaii.PushColor(ImGuiCol.Button, WithAlpha(Warn, 0.10f));
+        using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, WithAlpha(Warn, 0.18f));
+        using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, WithAlpha(Warn, 0.24f));
+        using var c4 = ImRaii.PushColor(ImGuiCol.Border, WithAlpha(Warn, 0.55f));
+        using var c5 = ImRaii.PushColor(ImGuiCol.Text, Warn);
+        return ImGui.Button(label, new(width, 0));
+    }
+
     // A destructive action: same size as Button, tinted with the danger color.
     public static bool DangerButton(string label, float width = 0f)
     {
