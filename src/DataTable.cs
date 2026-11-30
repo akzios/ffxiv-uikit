@@ -66,8 +66,12 @@ public sealed class DataTable<T> where T : class
 
     // Draws the table filling `size` (0 = available space). Returns the row clicked this frame, if any. With no rows the
     // header stays and `emptyTitle` / `emptyBody` are shown centred in the table area.
+    // The row right-clicked during the last Draw (null when none): open a context menu for it.
+    public T? RightClicked { get; private set; }
+
     public T? Draw(IReadOnlyList<T> rows, T? selected, Vector2 size = default, string? emptyTitle = null, string? emptyBody = null)
     {
+        RightClicked = default;
         var empty = rows.Count == 0;
         var flags = ImGuiTableFlags.Sortable | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX
             | (empty ? ImGuiTableFlags.None : ImGuiTableFlags.ScrollY);
@@ -167,6 +171,10 @@ public sealed class DataTable<T> where T : class
                 if (pressed)
                 {
                     clicked = row;
+                }
+                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                {
+                    RightClicked = row;
                 }
                 // Row highlight: a tinted fill plus an accent bar on the left edge (stronger when selected).
                 var hovered = ImGui.IsItemHovered();
