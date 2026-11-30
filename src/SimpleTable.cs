@@ -112,5 +112,33 @@ public static class SimpleTable
         }
     }
 
+    // The next cell as a gil amount and the coin (see Gil for the sign and color rules): centred vertically,
+    // right-aligned when the column is.
+    public static void GilText(long amount, uint color = 0, bool signed = false, bool mono = true)
+        => GilText(Gil.Format(amount, signed), Gil.Color(amount, signed, color), mono);
+
+    public static void GilText(string text, uint color, bool mono = true)
+    {
+        ImGui.TableNextColumn();
+        var index = ImGui.TableGetColumnIndex();
+        var right = index >= 0 && index < _columns.Length && _columns[index].AlignRight;
+        string shown;
+        using (mono ? Fonts.PushMono() : null)
+        {
+            CenterLine();
+            var avail = ImGui.GetContentRegionAvail().X;
+            shown = Ui.Fit(text, MathF.Max(0f, avail - Gil.UnitWidth));
+            if (right)
+            {
+                ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, avail - Gil.Width(shown)));
+            }
+            Gil.Draw(shown, color);
+        }
+        if (!ReferenceEquals(shown, text))
+        {
+            Ui.Tooltip(text);
+        }
+    }
+
     public static void End() => ImGui.EndTable();
 }

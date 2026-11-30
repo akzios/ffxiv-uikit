@@ -16,7 +16,8 @@ with one accent color, built on Dalamud's ImGui bindings.
 | `src/DataTable.cs` | Virtualized sortable selectable table for long lists, with an in-table empty state; `TableStyle`, the shared header look. |
 | `src/SimpleTable.cs` | Small static tables inside panels and tooltips, same look as `DataTable`. |
 | `src/Charts.cs` | `Sparkline`, `PairedBars`, `StackedArea`, `RangeChart`, `TimeLine`, `CellTrend`, `ScoreBar`, `Meter` and legend items, drawn with the draw list in kit tokens. |
-| `src/Kit.cs` | `Kit.Init(pluginInterface)`: call once at plugin start. |
+| `src/Gil.cs` | Gil amounts with the game's gil coin (icon 65002): `Gil.Format` / `Compact` / `Color` (sign and color rules: U+2212 and Danger for negatives, `+` and Safe for signed positives), `Gil.Draw` (inline), `Gil.DrawAt` / `DrawRight` (draw list), `Gil.Width` / `UnitWidth` for exact alignment. Table cells: `DataTable.GilText` / `GilRightText`, `SimpleTable.GilText`; `KeyValue.GilRow`; `StatCard.Draw(..., gil: true)` and `DrawCompact(..., gil: true)`. Falls back to the word "gil" without a texture provider. |
+| `src/Kit.cs` | `Kit.Init(pluginInterface, textures)`: call once at plugin start. `textures` (an `ITextureProvider`) is optional; it enables game icons such as the gil coin. |
 | `fonts/` | The typefaces and their SIL Open Font License files. |
 
 ## Use it in a plugin
@@ -26,7 +27,7 @@ with one accent color, built on Dalamud's ImGui bindings.
    The sources compile into the plugin's own DLL, and the font licenses are copied to `licenses/`.
 3. At startup:
    ```csharp
-   Noetic.Kit.Init(pluginInterface);
+   Noetic.Kit.Init(pluginInterface, textureProvider); // the texture provider is optional (gil coin)
    Noetic.Fonts.Instance = new Noetic.Fonts(pluginInterface.UiBuilder.FontAtlas);
    Noetic.Theme.Apply(config.Theme); // the user's chosen color theme
    ```

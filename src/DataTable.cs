@@ -272,6 +272,33 @@ public sealed class DataTable<T> where T : class
         }
     }
 
+    // A gil amount and the coin in the current cell, vertically centred (see Gil for the sign and color rules).
+    public void GilText(long amount, uint color = 0, bool signed = false, bool mono = true)
+        => GilText(Gil.Format(amount, signed), Gil.Color(amount, signed, color), mono);
+
+    public void GilText(string text, uint color, bool mono = true)
+    {
+        using (mono ? Fonts.PushMono() : null)
+        {
+            CenterLine();
+            Gil.Draw(text, color);
+        }
+    }
+
+    // A gil amount and the coin right-aligned in the current cell: the coins of a column line up at the right edge.
+    public void GilRightText(long amount, uint color = 0, bool signed = false, bool mono = true)
+        => GilRightText(Gil.Format(amount, signed), Gil.Color(amount, signed, color), mono);
+
+    public void GilRightText(string text, uint color, bool mono = true)
+    {
+        using (mono ? Fonts.PushMono() : null)
+        {
+            CenterLine();
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, ImGui.GetContentRegionAvail().X - Gil.Width(text)));
+            Gil.Draw(text, color);
+        }
+    }
+
     private T[] Sort(IReadOnlyList<T> rows)
     {
         if (_sortColumn < 0 || _sortColumn >= _columns.Length || _columns[_sortColumn].Compare is not { } compare)

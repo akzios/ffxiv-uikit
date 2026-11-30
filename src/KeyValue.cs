@@ -35,6 +35,17 @@ public static class KeyValue
     }
 
     public static void Row(string label, string value, uint color = 0, bool mono = false, string? tooltip = null)
+        => Draw(label, value, color, mono, tooltip, gil: false);
+
+    // A row whose value is a gil amount in Mono with the coin after it (see Gil for the sign and color rules).
+    public static void GilRow(string label, long amount, uint color = 0, bool signed = false, string? tooltip = null)
+        => Draw(label, Gil.Format(amount, signed), Gil.Color(amount, signed, color), true, tooltip, gil: true);
+
+    // The same with preformatted text (e.g. Gil.Compact) in the color given.
+    public static void GilRow(string label, string text, uint color = 0, string? tooltip = null)
+        => Draw(label, text, color, true, tooltip, gil: true);
+
+    private static void Draw(string label, string value, uint color, bool mono, string? tooltip, bool gil)
     {
         var p = ImGui.GetCursorScreenPos();
         var w = ImGui.GetContentRegionAvail().X;
@@ -53,9 +64,18 @@ public static class KeyValue
         string shown;
         using (mono ? Fonts.PushMono() : null)
         {
-            shown = Ui.Fit(value, MathF.Max(0f, w - labelW - S(Space.Lg)));
+            var unitW = gil ? Gil.UnitWidth : 0f;
+            shown = Ui.Fit(value, MathF.Max(0f, w - labelW - S(Space.Lg) - unitW));
             var vs = ImGui.CalcTextSize(shown);
-            dl.AddText(new Vector2(p.X + w - vs.X, p.Y + (h - vs.Y) * 0.5f), Fade(color == 0 ? Fg : color), shown);
+            var at = new Vector2(p.X + w - vs.X - unitW, p.Y + (h - vs.Y) * 0.5f);
+            if (gil)
+            {
+                Gil.DrawAt(dl, at, shown, color == 0 ? Fg : color);
+            }
+            else
+            {
+                dl.AddText(at, Fade(color == 0 ? Fg : color), shown);
+            }
         }
 
         var tip = tooltip ?? (ReferenceEquals(shown, value) ? null : value);

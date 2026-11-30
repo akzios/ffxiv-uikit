@@ -1,4 +1,5 @@
 using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
 
 namespace Noetic;
 
@@ -10,5 +11,13 @@ public static class Kit
     public static IDalamudPluginInterface PluginInterface
         => _pluginInterface ?? throw new InvalidOperationException("Noetic: call Kit.Init(pluginInterface) first");
 
-    public static void Init(IDalamudPluginInterface pluginInterface) => _pluginInterface = pluginInterface;
+    // Game textures for components that draw game icons (the gil coin). Null when the plugin passed none: those
+    // components fall back to text.
+    public static ITextureProvider? Textures { get; private set; }
+
+    public static void Init(IDalamudPluginInterface pluginInterface, ITextureProvider? textures = null)
+    {
+        _pluginInterface = pluginInterface;
+        Textures = textures;
+    }
 }

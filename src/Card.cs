@@ -110,6 +110,8 @@ public readonly record struct StatLine(string Text, uint Color, string? Tooltip 
 // A stat card: small uppercase label, one large mono value (with an optional unit), an optional thin progress bar and
 // a few supporting lines. Drawn with the draw list in one fixed size, so a row of cards lines up; use Height() to size
 // a row for its tallest card. Lines that do not fit the width are shortened; tooltips carry the details.
+// `gil: true` puts the gil coin after the value, sized to it, in place of a unit (format the value with Gil.Format or
+// Gil.Compact and color it with Gil.Color).
 public static class StatCard
 {
     // Height that fits `lines` supporting lines and, optionally, the progress bar.
@@ -141,7 +143,7 @@ public static class StatCard
     }
 
     public static void Draw(string id, Vector2 size, string label, string value, string? unit = null, uint valueColor = 0,
-        ReadOnlySpan<StatLine> lines = default, float? progress = null, uint progressColor = 0, string? tooltip = null)
+        ReadOnlySpan<StatLine> lines = default, float? progress = null, uint progressColor = 0, string? tooltip = null, bool gil = false)
     {
         var dl = ImGui.GetWindowDrawList();
         var p = ImGui.GetCursorScreenPos();
@@ -162,7 +164,15 @@ public static class StatCard
 
         // the value: large mono; a value too wide for the card falls back to the regular mono size
         float unitW = 0f;
-        if (unit is not null)
+        if (gil)
+        {
+            unit = null;
+            using (Fonts.PushMonoLarge())
+            {
+                unitW = Gil.UnitWidth;
+            }
+        }
+        else if (unit is not null)
         {
             using (Fonts.PushSmall())
             {
@@ -181,7 +191,11 @@ public static class StatCard
             var top = y + (valueH - vs.Y); // bottom-aligned in the large line, so cards in a row share a baseline
             var baseline = top + Ui.Ascent();
             dl.AddText(new Vector2(x, top), color, value);
-            if (unit is not null)
+            if (gil)
+            {
+                Gil.DrawUnitAt(dl, new Vector2(x + vs.X, top));
+            }
+            else if (unit is not null)
             {
                 using (Fonts.PushSmall())
                 {
@@ -231,8 +245,9 @@ public static class StatCard
     // A compact stat tile for inside a card or panel: a FrameHover box (8 px radius) with the small uppercase label,
     // the value in the regular mono size (`valueColor`, 0 = Fg) with an optional small unit after it, then either a
     // thin progress bar (`progress`, 0..1, in `progressColor`, 0 = Accent) or a small muted note. Not interactive.
+    // `gil: true` puts the gil coin after the value in place of a unit.
     public static void DrawCompact(Vector2 size, string label, string value, string? unit = null, float? progress = null,
-        uint progressColor = 0, string? note = null, uint valueColor = 0)
+        uint progressColor = 0, string? note = null, uint valueColor = 0, bool gil = false)
     {
         var p = ImGui.GetCursorScreenPos();
         ImGui.Dummy(size);
@@ -251,8 +266,12 @@ public static class StatCard
             dl.AddText(new Vector2(x, y), Fade(valueColor == 0 ? Fg : valueColor), value);
             vw = ImGui.CalcTextSize(value).X;
             vh = ImGui.GetTextLineHeight();
+            if (gil)
+            {
+                Gil.DrawUnitAt(dl, new Vector2(x + vw, y));
+            }
         }
-        if (unit is not null)
+        if (unit is not null && !gil)
         {
             using (Fonts.PushSmall())
             {
