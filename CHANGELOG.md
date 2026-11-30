@@ -10,6 +10,8 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 - `Charts.Columns`: one column per item with one highlighted, per-column colors, axis and under-column labels, hover
   tooltips.
 - `Charts.Cells`: a strip of equal tone-colored cells with hover tooltips.
+- `Scrubber` and `ScrubMark`: a seek bar for playback (click or drag to seek) with mechanic ticks and stronger marks
+  (deaths) that name themselves on hover.
 
 ## v0.3.0 (2026-11-30)
 

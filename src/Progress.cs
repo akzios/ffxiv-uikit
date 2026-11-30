@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -130,5 +131,87 @@ public static class Progress
         }
         var color = state is StepState.Done or StepState.Current ? Fg : Muted;
         dl.AddText(new Vector2(x, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(color), Ui.Fit(label, w - (x - p.X) - trailW - S(Space.Sm)));
+    }
+}
+
+// A marker on a Scrubber: where (0..1), its tone, and what it is (shown on hover). `Strong` draws a taller, 3 px mark
+// in the tone (a death); otherwise a thin faint tick (a mechanic).
+public readonly record struct ScrubMark(float At, Tone Tone, string Label, bool Strong = false);
+
+// A seek bar for playback: a 6 px track filled up to `position` (0..1) in the accent, markers along it, and a knob
+// at the position while hovered or dragged. Click or drag anywhere on it to seek. Hovering near a marker shows its
+// label. `width` 0 = the content width. Returns true while the position changes.
+public static class Scrubber
+{
+    public static float Height => S(22);
+
+    public static bool Draw(string id, ref float position, IReadOnlyList<ScrubMark>? marks = null, float width = 0f)
+    {
+        var w = width > 0 ? width : ImGui.GetContentRegionAvail().X;
+        var h = Height;
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var active = ImGui.IsItemActive();
+        var changed = false;
+        if (active)
+        {
+            var f = Math.Clamp((ImGui.GetMousePos().X - p.X) / MathF.Max(1, w), 0f, 1f);
+            if (MathF.Abs(f - position) > 1e-5f)
+            {
+                position = f;
+                changed = true;
+            }
+        }
+        if (hovered || active)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+
+        var dl = ImGui.GetWindowDrawList();
+        var th = S(6);
+        var ty = p.Y + (h - th) * 0.5f;
+        var pos = Math.Clamp(position, 0f, 1f);
+        dl.AddRectFilled(new Vector2(p.X, ty), new Vector2(p.X + w, ty + th), Fade(Track), th * 0.5f);
+        if (pos > 0)
+        {
+            dl.AddRectFilled(new Vector2(p.X, ty), new Vector2(p.X + MathF.Max(th, w * pos), ty + th), Fade(Accent), th * 0.5f);
+        }
+
+        string? tip = null;
+        if (marks is not null)
+        {
+            var mouseX = ImGui.GetMousePos().X;
+            var nearest = S(5);
+            foreach (var m in marks)
+            {
+                var x = p.X + w * Math.Clamp(m.At, 0f, 1f);
+                if (m.Strong)
+                {
+                    dl.AddRectFilled(new Vector2(x - S(1.5f), p.Y + S(3)), new Vector2(x + S(1.5f), p.Y + h - S(3)), Fade(ToneColor(m.Tone)), S(1.5f));
+                }
+                else
+                {
+                    dl.AddRectFilled(new Vector2(x - S(1), ty - S(3)), new Vector2(x + S(1), ty + th + S(3)), Fade(WithAlpha(m.Tone == Tone.Neutral ? Fg : ToneColor(m.Tone), 0.45f)), S(1));
+                }
+                var d = MathF.Abs(mouseX - x);
+                if (hovered && !active && d < nearest)
+                {
+                    nearest = d;
+                    tip = m.Label;
+                }
+            }
+        }
+        if (hovered || active)
+        {
+            var kx = p.X + w * pos;
+            dl.AddCircleFilled(new Vector2(kx, ty + th * 0.5f), S(7), Fade(Fg));
+            dl.AddCircleFilled(new Vector2(kx, ty + th * 0.5f), S(4), Fade(Accent));
+        }
+        if (tip is { Length: > 0 })
+        {
+            Ui.Tooltip(tip);
+        }
+        return changed;
     }
 }
