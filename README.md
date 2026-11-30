@@ -17,6 +17,7 @@ with one accent color, built on Dalamud's ImGui bindings.
 | `src/SimpleTable.cs` | Small static tables inside panels and tooltips, same look as `DataTable`. |
 | `src/Charts.cs` | `Sparkline`, `PairedBars`, `StackedArea`, `RangeChart`, `TimeLine`, `CellTrend`, `ScoreBar`, `Meter` and legend items, drawn with the draw list in kit tokens. |
 | `src/Gil.cs` | Gil amounts with the game's gil coin (icon 65002): `Gil.Format` / `Compact` / `Color` (sign and color rules: U+2212 and Danger for negatives, `+` and Safe for signed positives), `Gil.Draw` (inline), `Gil.DrawAt` / `DrawRight` (draw list), `Gil.Width` / `UnitWidth` for exact alignment. Table cells: `DataTable.GilText` / `GilRightText`, `SimpleTable.GilText`; `KeyValue.GilRow`; `StatCard.Draw(..., gil: true)` and `DrawCompact(..., gil: true)`. Falls back to the word "gil" without a texture provider. |
+| `src/ContextMenu.cs` | Right-click menus: `ContextMenu.Open` / `OpenOnItem`, `Begin(id, title)`, `Item(id, icon, label, current, enabled, why)` (closes on pick; disabled rows say why on hover), `Section(label)`. With `DataTable.RightClicked` for row menus. |
 | `src/Kit.cs` | `Kit.Init(pluginInterface, textures)`: call once at plugin start. `textures` (an `ITextureProvider`) is optional; it enables game icons such as the gil coin. |
 | `fonts/` | The typefaces and their SIL Open Font License files. |
 
@@ -51,7 +52,8 @@ In CI, check out submodules (`actions/checkout` with `submodules: true`).
   `Ui.DrawDashedPill` draws just the dashed outline.
 - `Ui.ImageChip(id, label, drawImage, removeTooltip)` and `Ui.ImageChipWidth`: a pill with an image (drawn by your
   callback), a label and a remove x on hover; returns a `ChipAction` (None, Open, Remove). For "recently viewed" rows.
-- `Ui.SpinningIconButton(id, icon, spinning)`: an `IconButton` whose glyph turns while a refresh runs.
+- `Ui.SpinningIconButton(id, icon, spinning)`: an `IconButton` whose glyph turns while a refresh runs. An overload takes a size, for a small one inline with a line of text.
+- `Ui.HintButton(label, width)`: a Button-sized, warning-tinted and outlined button that names what to do first ("Go to a summoning bell") in place of an action that cannot run yet; never a faded control.
 - `Ui.BeginDropdown(id, preview, width, minSize, maxSize, strong, flags)` / `Ui.EndDropdown()`: a ControlHeight combo
   whose popup you fill yourself, with `Ui.MenuRow(id, icon, label, count, current)` (a menu entry with a count) and
   `Ui.MenuRow(id, icon, label, ref value)` (a toggle entry with a check mark).
