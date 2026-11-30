@@ -4,6 +4,28 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.3.0 (2026-11-30)
+
+Breaking: `Ui.NavGroup` and `Ui.NavItem` are removed; use `Rail.Group` and `Rail.Item`.
+
+- Colors follow the redesign: softer status colors (Danger `#f2836b`, Warn `#f5b454`, Safe `#34d399`, Info
+  `#7ab8ff`) and the rail/app bar surface `Nav` `#0b1016`. The `Emerald` accent theme is back as a new value at
+  the end of `AccentTheme` (configs that stored the old Emerald value still read back as unknown).
+- `Ui.Segmented`: as tall as every toolbar control, a raised selected pill (lighter grey, thin outline, soft shadow)
+  with white text, optional count badges. `Ui.BeginDropdown`: a quiet chip sized to its preview. New `Ui.ToggleChip`.
+- `DataTable`: 48 px main rows on a framed card, rounded hover and selected rows (`RowLook`), no left accent bar.
+
+- New shell and page parts for the redesign (one frame on every page: app bar, rail, page header with figures, list
+  on the left and a detail panel with one primary button on the right):
+  - `AppBar`: brand, large search, ghost buttons, status chip with Stop.
+  - `Rail`: collapsible navigation with groups, count badges and an edge handle.
+  - `PageHead` and `Figure`: the page header with up to four figure tiles.
+  - `ListRow`, `SectionList`, `Disclosure`, `PanelHead`, `Strip`, `Facts`, `RowLook`: list rows, settings sections and
+    their collapsible group header, detail panel header, the tinted link strip, labelled fact rows, the shared row look.
+  - `ActionFooter`: the needs line and the one primary button at the foot of a panel.
+  - `Progress`, `Activity`, `FloatingBar`: progress bars, step lists, the activity panel, the step-aside bar.
+  - `Toasts`: in-window messages with actions and a history.
+
 - `DataTable.CheckCell(on, enabled)`: a tick box in a cell for tables where rows are picked several at a time.
 - `Ui.BeginRows(id, controlWidth)`: an optional wider control column, so a row with several controls is not clipped.
 

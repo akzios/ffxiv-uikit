@@ -1,0 +1,355 @@
+using System;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using static Noetic.Theme;
+
+namespace Noetic;
+
+// Draws an item's picture into a square at a screen position (a game icon, an avatar, a tinted glyph).
+public delegate void IconDrawer(ImDrawListPtr dl, Vector2 pos, float size);
+
+// The selected-row look shared by every list: a soft accent fill with a thin accent outline.
+public static class RowLook
+{
+    public static void Selected(ImDrawListPtr dl, Vector2 min, Vector2 max)
+    {
+        dl.AddRectFilled(min, max, Fade(AccentSoft), S(8));
+        dl.AddRect(min, max, Fade(WithAlpha(AccentText, 0.45f)), S(8));
+    }
+
+    public static void Hovered(ImDrawListPtr dl, Vector2 min, Vector2 max) => dl.AddRectFilled(min, max, Fade(HoverFill), S(8));
+}
+
+// One row of a list on the left of a page (places, actions, retainers, plans, ideas): an icon, a title over one muted
+// line, and up to two right-aligned figures. Hover and selection use RowLook. Returns true when clicked.
+public static class ListRow
+{
+    public static float Height => S(56);
+
+    public static bool Draw(string id, bool selected, IconDrawer? icon, string title, string? sub = null, uint subColor = 0,
+        string? right = null, uint rightColor = 0, string? right2 = null, uint right2Color = 0, float right2Width = 0f)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var h = Height;
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        if (selected)
+        {
+            RowLook.Selected(dl, p, p + new Vector2(w, h));
+        }
+        else if (hovered)
+        {
+            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+        }
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+
+        var pad = S(Space.Md);
+        var x = p.X + pad;
+        if (icon is not null)
+        {
+            var size = S(32);
+            icon(dl, new Vector2(x, p.Y + (h - size) * 0.5f), size);
+            x += size + pad;
+        }
+
+        var rightEdge = p.X + w - pad;
+        using (Fonts.PushMono())
+        {
+            var cy = p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f;
+            if (right2 is { Length: > 0 })
+            {
+                var rw = right2Width > 0 ? right2Width : ImGui.CalcTextSize(right2).X;
+                dl.AddText(new Vector2(rightEdge - ImGui.CalcTextSize(right2).X, cy), Fade(right2Color == 0 ? Fg : right2Color), right2);
+                rightEdge -= rw + S(Space.Lg);
+            }
+            if (right is { Length: > 0 })
+            {
+                var rw = ImGui.CalcTextSize(right).X;
+                dl.AddText(new Vector2(rightEdge - rw, cy), Fade(rightColor == 0 ? Fg : rightColor), right);
+                rightEdge -= rw + S(Space.Lg);
+            }
+        }
+
+        var textW = MathF.Max(0, rightEdge - x);
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var hasSub = sub is { Length: > 0 };
+        var top = p.Y + (h - bodyH - (hasSub ? smallH + S(2) : 0)) * 0.5f;
+        dl.AddText(new Vector2(x, top), Fade(Fg), Ui.Fit(title, textW));
+        if (hasSub)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, top + bodyH + S(2)), Fade(subColor == 0 ? Muted : subColor), Ui.Fit(sub!, textW));
+            }
+        }
+        return clicked;
+    }
+
+    // A rounded square tinted with a tone, with a Font Awesome glyph in the tone: the icon for rows that are not items.
+    public static IconDrawer Glyph(FontAwesomeIcon glyph, Tone tone) => (dl, pos, size) =>
+    {
+        dl.AddRectFilled(pos, pos + new Vector2(size, size), Fade(ToneFill(tone)), S(8));
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var text = glyph.ToIconString();
+            var scale = 0.85f;
+            var gs = ImGui.CalcTextSize(text) * scale;
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(ToneColor(tone)), text);
+        }
+    };
+
+    // A round avatar with one letter (retainers, characters).
+    public static IconDrawer Avatar(string letter) => (dl, pos, size) =>
+    {
+        var c = pos + new Vector2(size, size) * 0.5f;
+        dl.AddCircleFilled(c, size * 0.5f, Fade(FrameActive));
+        using (Fonts.PushStrong())
+        {
+            var ts = ImGui.CalcTextSize(letter);
+            dl.AddText(c - ts * 0.5f, Fade(Fg), letter);
+        }
+    };
+}
+
+// A vertical list of sections, each a name over a muted line (Settings sections). Returns true when the selection
+// changed.
+public static class SectionList
+{
+    public static bool Draw(string id, string[] names, string[] subs, ref int index)
+    {
+        var changed = false;
+        var w = ImGui.GetContentRegionAvail().X;
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var h = S(Space.Sm) * 2 + bodyH + smallH + S(2);
+        for (var i = 0; i < names.Length; i++)
+        {
+            var p = ImGui.GetCursorScreenPos();
+            if (ImGui.InvisibleButton($"{id}-{i}", new Vector2(w, h)) && index != i)
+            {
+                index = i;
+                changed = true;
+            }
+            var hovered = ImGui.IsItemHovered();
+            var dl = ImGui.GetWindowDrawList();
+            if (i == index)
+            {
+                RowLook.Selected(dl, p, p + new Vector2(w, h));
+            }
+            else if (hovered)
+            {
+                RowLook.Hovered(dl, p, p + new Vector2(w, h));
+            }
+            if (hovered)
+            {
+                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            }
+            var x = p.X + S(Space.Md);
+            var tw = w - S(Space.Md) * 2;
+            dl.AddText(new Vector2(x, p.Y + S(Space.Sm)), Fade(Fg), Ui.Fit(names[i], tw));
+            if (i < subs.Length && subs[i].Length > 0)
+            {
+                using (Fonts.PushSmall())
+                {
+                    dl.AddText(new Vector2(x, p.Y + S(Space.Sm) + bodyH + S(2)), Fade(Muted), Ui.Fit(subs[i], tw));
+                }
+            }
+            ImGui.Dummy(new Vector2(0, S(2)));
+        }
+        return changed;
+    }
+}
+
+// A soft tinted strip inside a panel that points somewhere else ("Could go: old medicine · Suggested: sell" with
+// "Declutter >" on the right). Returns true when clicked.
+public static class Strip
+{
+    public static bool Draw(string id, Tone tone, string title, string? sub = null, string? link = null)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var pad = S(Space.Md);
+        var h = pad * 2 + bodyH + (sub is { Length: > 0 } ? smallH + S(2) : 0);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + new Vector2(w, h), Fade(ToneFill(tone, hovered ? 0.14f : 0.08f)), S(8));
+        float linkW = 0;
+        if (link is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                linkW = ImGui.CalcTextSize(link).X;
+                dl.AddText(new Vector2(p.X + w - pad - linkW, p.Y + (h - smallH) * 0.5f), Fade(hovered ? Fg : Muted), link);
+            }
+        }
+        var tw = w - pad * 2 - (linkW > 0 ? linkW + S(Space.Md) : 0);
+        using (Fonts.PushStrong())
+        {
+            dl.AddText(new Vector2(p.X + pad, p.Y + pad), Fade(ToneColor(tone)), Ui.Fit(title, tw));
+        }
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(p.X + pad, p.Y + pad + bodyH + S(2)), Fade(Muted), Ui.Fit(sub, tw));
+            }
+        }
+        return clicked;
+    }
+}
+
+// A labelled list inside a panel: an uppercase small heading, then rows of a label on the left and a value (and an
+// optional muted note) on the right, each over a thin rule.
+public static class Facts
+{
+    public static void Heading(string label)
+    {
+        using (Fonts.PushSmallStrong())
+        {
+            Ui.Text(label.ToUpperInvariant(), Muted);
+        }
+        ImGui.Dummy(new Vector2(0, S(2)));
+    }
+
+    public static void Row(string label, string value, uint valueColor = 0, string? note = null, uint noteColor = 0, bool mono = false, bool gil = false,
+        uint labelColor = 0)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        var lh = ImGui.GetTextLineHeight();
+        var h = lh + S(Space.Sm) * 2;
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddLine(p, p + new Vector2(w, 0), Fade(Stroke));
+        var right = p.X + w;
+        var y = p.Y + S(Space.Sm);
+        if (note is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                var nw = ImGui.CalcTextSize(note).X;
+                dl.AddText(new Vector2(right - nw, y + (lh - ImGui.GetTextLineHeight()) * 0.5f), Fade(noteColor == 0 ? Muted : noteColor), note);
+                right -= nw + S(Space.Sm);
+            }
+        }
+        float vw;
+        using (mono || gil ? Fonts.PushMono() : null)
+        {
+            vw = ImGui.CalcTextSize(value).X + (gil ? Gil.UnitWidth : 0);
+            var vy = y + (lh - ImGui.GetTextLineHeight()) * 0.5f;
+            dl.AddText(new Vector2(right - vw, vy), Fade(valueColor == 0 ? Fg : valueColor), value);
+            if (gil)
+            {
+                Gil.DrawUnitAt(dl, new Vector2(right - Gil.UnitWidth, vy));
+            }
+        }
+        dl.AddText(new Vector2(p.X, y), Fade(labelColor == 0 ? Muted : labelColor), Ui.Fit(label, right - vw - S(Space.Md) - p.X));
+        ImGui.Dummy(new Vector2(w, h));
+    }
+}
+
+// A group heading in a list that opens and closes ("Developer" under the Settings sections): a thin rule above, the
+// small uppercase label, a chevron on the right; hover tints the row. Returns true when clicked (the caller flips).
+public static class Disclosure
+{
+    public static bool Draw(string id, string label, bool open)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var p0 = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddLine(new Vector2(p0.X + S(Space.Sm), p0.Y + S(Space.Sm)), new Vector2(p0.X + w - S(Space.Sm), p0.Y + S(Space.Sm)), Fade(Stroke));
+        ImGui.Dummy(new Vector2(w, S(Space.Md)));
+        float smallH;
+        using (Fonts.PushSmallStrong())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var h = smallH + S(Space.Sm) * 2;
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+        }
+        using (Fonts.PushSmallStrong())
+        {
+            dl.AddText(new Vector2(p.X + S(Space.Md), p.Y + (h - smallH) * 0.5f), Fade(hovered ? Fg : Muted), label.ToUpperInvariant());
+        }
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var glyph = (open ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronRight).ToIconString();
+            var scale = 0.6f;
+            var gs = ImGui.CalcTextSize(glyph) * scale;
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, new Vector2(p.X + w - S(Space.Md) - gs.X, p.Y + (h - gs.Y) * 0.5f), Fade(Muted), glyph);
+        }
+        return clicked;
+    }
+}
+
+// The top of a detail panel: a 40 px icon, the title in the heading font, one muted line under it.
+public static class PanelHead
+{
+    public static void Draw(IconDrawer? icon, string title, string? sub = null)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        var size = S(40);
+        var dl = ImGui.GetWindowDrawList();
+        var x = p.X;
+        if (icon is not null)
+        {
+            icon(dl, p, size);
+            x += size + S(Space.Md);
+        }
+        float headH, smallH = 0;
+        using (Fonts.PushHeading())
+        {
+            headH = ImGui.GetTextLineHeight();
+        }
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                smallH = ImGui.GetTextLineHeight() + S(2);
+            }
+        }
+        var top = p.Y + MathF.Max(0, (size - headH - smallH) * 0.5f);
+        var tw = p.X + w - x;
+        using (Fonts.PushHeading())
+        {
+            dl.AddText(new Vector2(x, top), Fade(Fg), Ui.Fit(title, tw));
+        }
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, top + headH + S(2)), Fade(Muted), Ui.Fit(sub, tw));
+            }
+        }
+        ImGui.Dummy(new Vector2(w, MathF.Max(size, headH + smallH)));
+    }
+}

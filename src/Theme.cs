@@ -13,6 +13,7 @@ public enum AccentTheme
     Teal,
     Blue,
     Pink,
+    Emerald, // the redesign's accent (back in v0.3.0, after the v0.2.0 removal; a new value)
 }
 
 // The spacing scale, in unscaled px. Every gap, padding and inset uses one of these, always through Theme.S().
@@ -57,7 +58,7 @@ public static class Theme
 
     // surfaces
     public static readonly uint Window = Rgb(0x0e141b);
-    public static readonly uint Nav = Rgb(0x0a0f15);
+    public static readonly uint Nav = Rgb(0x0b1016);
     public static readonly uint Inset = Rgb(0x070a0f);      // search box, segmented track
     public static readonly uint Frame = Rgb(0x161d26);
     public static readonly uint FrameHover = Rgb(0x1c2530);
@@ -89,6 +90,7 @@ public static class Theme
         AccentTheme.Teal => (0x3ad8bd, 0x7cebd8, 0x06100e, 0x3ad8bd),
         AccentTheme.Blue => (0x7f9cc6, 0xa9c0e0, 0x0b1220, 0xa9c0e0),
         AccentTheme.Pink => (0xf49ac1, 0xffc0da, 0x2a0f1c, 0xf49ac1),
+        AccentTheme.Emerald => (0x34d399, 0x6ee7b7, 0x05261b, 0x6ee7b7),
         _ => (0x5865f2, 0x949bff, 0xffffff, 0x949bff),
     };
 
@@ -104,10 +106,11 @@ public static class Theme
         AccentTextRgb = text;
     }
 
-    public static readonly uint Danger = Rgb(0xff5a46);
-    public static readonly uint Warn = Rgb(0xffb020);
-    public static readonly uint Safe = Rgb(0x55d273);
-    public static readonly uint Info = Rgb(0x5cc8f0); // sky, kept apart from the blue/violet accents
+    // status colors (the redesign's softer set): coral, amber, emerald, soft blue
+    public static readonly uint Danger = Rgb(0xf2836b);
+    public static readonly uint Warn = Rgb(0xf5b454);
+    public static readonly uint Safe = Rgb(0x34d399);
+    public static readonly uint Info = Rgb(0x7ab8ff);
 
     // controls
     public static readonly uint Track = Rgb(0x2b333d);

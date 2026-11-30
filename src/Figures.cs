@@ -1,0 +1,116 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using static Noetic.Theme;
+
+namespace Noetic;
+
+// One figure for a page header: a label, a value (mono; gil adds the coin) and a short caption that says how fresh or
+// how sure it is ("live", "2 h ago", "estimate"). Never shows an estimate as a fact: the caption carries it.
+public readonly record struct Figure(string Label, string Value, string? Caption = null, uint ValueColor = 0, uint CaptionColor = 0, bool Gil = false);
+
+// The page header of the redesign: title and one muted line on the left, up to four figure tiles on the right.
+public static class PageHead
+{
+    public const float TileWidth = 132f;
+
+    public static float Height
+    {
+        get
+        {
+            float body, small, mono;
+            using (Fonts.PushBody())
+            {
+                body = ImGui.GetTextLineHeight();
+            }
+            using (Fonts.PushSmall())
+            {
+                small = ImGui.GetTextLineHeight();
+            }
+            using (Fonts.PushMonoLarge())
+            {
+                mono = ImGui.GetTextLineHeight();
+            }
+            return S(10) * 2 + small * 2 + mono + S(4) + 0 * body;
+        }
+    }
+
+    // Draws the header across the content width and moves the cursor under it.
+    public static void Draw(string title, string? subtitle, params Figure[] figures)
+    {
+        var start = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var h = Height;
+        var tileW = S(TileWidth);
+        var gap = S(Space.Sm) + S(2);
+        var tilesW = figures.Length == 0 ? 0 : figures.Length * tileW + (figures.Length - 1) * gap;
+
+        // left: title and subtitle, bottom-aligned with the tiles
+        float titleH, subH = 0;
+        using (Fonts.PushTitle())
+        {
+            titleH = ImGui.GetTextLineHeight();
+        }
+        if (subtitle is { Length: > 0 })
+        {
+            using (Fonts.PushBody())
+            {
+                subH = ImGui.GetTextLineHeight() + S(4);
+            }
+        }
+        var textW = width - tilesW - S(Space.Lg);
+        var y = start.Y + h - titleH - subH;
+        var dl = ImGui.GetWindowDrawList();
+        using (Fonts.PushTitle())
+        {
+            dl.AddText(new Vector2(start.X, y), Fade(Fg), Ui.Fit(title, textW));
+        }
+        if (subtitle is { Length: > 0 })
+        {
+            using (Fonts.PushBody())
+            {
+                dl.AddText(new Vector2(start.X, y + titleH + S(4)), Fade(Muted), Ui.Fit(subtitle, textW));
+            }
+        }
+
+        // right: the tiles
+        var x = start.X + width - tilesW;
+        foreach (var f in figures)
+        {
+            Tile(dl, new Vector2(x, start.Y), new Vector2(tileW, h), f);
+            x += tileW + gap;
+        }
+        ImGui.Dummy(new Vector2(width, h));
+    }
+
+    // One tile drawn with the draw list (no widget). Used by Draw; also usable on its own.
+    public static void Tile(ImDrawListPtr dl, Vector2 p, Vector2 size, Figure f)
+    {
+        dl.AddRectFilled(p, p + size, Fade(Frame), S(10));
+        dl.AddRect(p, p + size, Fade(Stroke), S(10));
+        var x = p.X + S(Space.Md);
+        var y = p.Y + S(10);
+        var inner = size.X - S(Space.Md) * 2;
+        using (Fonts.PushSmall())
+        {
+            dl.AddText(new Vector2(x, y), Fade(Muted), Ui.Fit(f.Label, inner));
+            y += ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushMonoLarge())
+        {
+            var value = Ui.Fit(f.Value, inner - (f.Gil ? Gil.UnitWidth : 0));
+            dl.AddText(new Vector2(x, y), Fade(f.ValueColor == 0 ? Fg : f.ValueColor), value);
+            if (f.Gil)
+            {
+                Gil.DrawUnitAt(dl, new Vector2(x + ImGui.CalcTextSize(value).X, y));
+            }
+            y += ImGui.GetTextLineHeight() + S(2);
+        }
+        if (f.Caption is { Length: > 0 } caption)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, y), Fade(f.CaptionColor == 0 ? Muted : f.CaptionColor), Ui.Fit(caption, inner));
+            }
+        }
+    }
+}

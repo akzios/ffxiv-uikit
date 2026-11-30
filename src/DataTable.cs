@@ -31,7 +31,7 @@ public sealed class DataTable<T> where T : class
         internal string Label { get; } = Header.ToUpperInvariant();
     }
 
-    public const float MainRowHeight = 36f;    // main page tables
+    public const float MainRowHeight = 48f;    // main page tables (icon, name over a muted line)
     public const float CompactRowHeight = 28f; // lists inside panels
 
     private readonly string _id;
@@ -42,6 +42,10 @@ public sealed class DataTable<T> where T : class
     private bool _descending;
 
     public float RowHeight { get; init; } = MainRowHeight; // unscaled
+
+    // A panel behind the table (Frame fill, thin outline, 12 px corners, 6 px inside), as the page lists in the redesign.
+    // Default: on for main tables, off for compact tables inside panels.
+    public bool? Framed { get; init; }
 
     // Optional filter row under the header (column filters, as in Inventory Tools): called once per column with the
     // column index, the cursor at the cell's top-left. The row stays visible while scrolling and when nothing matches,
@@ -78,6 +82,16 @@ public sealed class DataTable<T> where T : class
         var start = ImGui.GetCursorScreenPos();
         var avail = ImGui.GetContentRegionAvail();
         var outer = new Vector2(size.X > 0 ? size.X : avail.X, size.Y > 0 ? size.Y : avail.Y);
+        if (Framed ?? RowHeight > CompactRowHeight)
+        {
+            var dl = ImGui.GetWindowDrawList();
+            dl.AddRectFilled(start, start + outer, Fade(Frame), S(12));
+            dl.AddRect(start, start + outer, Fade(Stroke), S(12));
+            var inset = S(6);
+            ImGui.SetCursorScreenPos(start + new Vector2(inset, inset));
+            outer -= new Vector2(inset * 2, inset * 2);
+            start += new Vector2(inset, inset);
+        }
         using (ImRaii.PushStyle(ImGuiStyleVar.CellPadding, TableStyle.CellPadding))
         {
             if (!ImGui.BeginTable(_id, _columns.Length, flags, empty ? new Vector2(outer.X, 0) : outer))
@@ -176,13 +190,26 @@ public sealed class DataTable<T> where T : class
                 {
                     RightClicked = row;
                 }
-                // Row highlight: a tinted fill plus an accent bar on the left edge (stronger when selected).
+                // Row highlight (RowLook): a rounded soft fill, with a thin accent outline when selected.
                 var hovered = ImGui.IsItemHovered();
                 if (isSelected || hovered)
                 {
-                    ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, isSelected ? AccentSoft : HoverFill);
                     var min = ImGui.GetItemRectMin();
-                    ImGui.GetWindowDrawList().AddRectFilled(min, min + new Vector2(S(3), rowH), isSelected ? Accent : WithAlpha(Accent, 0.55f), S(2));
+                    var max = ImGui.GetItemRectMax();
+                    var dl = ImGui.GetWindowDrawList();
+                    // clip to the scrolling rows: never over the header (or filter) rows a scrolled-away row slides under
+                    var top = ImGui.GetWindowPos().Y + S(TableStyle.HeaderHeight) + (FilterCell is null ? 0 : S(FilterRowHeight));
+                    var bottom = ImGui.GetWindowPos().Y + ImGui.GetWindowHeight();
+                    dl.PushClipRect(new Vector2(min.X - S(2), MathF.Max(top, min.Y - S(2))), new Vector2(max.X + S(2), MathF.Min(bottom, max.Y + S(2))), false);
+                    if (isSelected)
+                    {
+                        RowLook.Selected(dl, min, max);
+                    }
+                    else
+                    {
+                        RowLook.Hovered(dl, min, max);
+                    }
+                    dl.PopClipRect();
                 }
                 for (var c = 0; c < _columns.Length; c++)
                 {

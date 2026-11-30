@@ -334,36 +334,52 @@ public static class Ui
         return ImGui.DragInt(id, ref value);
     }
 
-    public static float SegmentedWidth(string[] options)
+    public static float SegmentedWidth(string[] options, string?[]? badges = null)
     {
-        var w = S(6);
-        using (Fonts.PushStrong())
+        var w = S(4);
+        using (Fonts.PushBody())
         {
-            foreach (var o in options)
+            for (var i = 0; i < options.Length; i++)
             {
-                w += ImGui.CalcTextSize(o).X + S(24);
+                w += ImGui.CalcTextSize(options[i]).X + S(32) + BadgeRoom(badges, i);
             }
         }
         return w;
     }
 
-    public static bool Segmented(string id, ref int index, string[] options)
+    private static float BadgeRoom(string?[]? badges, int i)
+    {
+        if (badges is null || i >= badges.Length || badges[i] is not { Length: > 0 } b)
+        {
+            return 0f;
+        }
+        using (Fonts.PushSmallStrong())
+        {
+            return ImGui.CalcTextSize(b).X + S(12) + S(6);
+        }
+    }
+
+    // A segmented switch (view tabs, NQ/HQ), as tall as every toolbar control: a dark track with a 2 px inset, the
+    // selected segment a raised pill (lighter grey, thin light outline, soft shadow) with white text, the others muted.
+    // `badges` puts a small count pill after a label (e.g. "Declutter 14").
+    public static bool Segmented(string id, ref int index, string[] options, string?[]? badges = null)
     {
         var changed = false;
-        using var font = Fonts.PushStrong();
+        using var font = Fonts.PushBody();
         var dl = ImGui.GetWindowDrawList();
         var h = ControlHeight;
-        var innerH = h - S(6); // the selected segment, inset 3 px on every side
+        var innerH = h - S(4); // the selected segment, inset 2 px on every side
         var p = ImGui.GetCursorScreenPos();
-        var total = SegmentedWidth(options);
-        dl.AddRectFilled(p, p + new Vector2(total, h), Fade(Inset), S(8));
+        var total = SegmentedWidth(options, badges);
+        dl.AddRectFilled(p, p + new Vector2(total, h), Fade(Nav), S(9));
 
-        var x = p.X + S(3);
+        var x = p.X + S(2);
         for (var i = 0; i < options.Length; ++i)
         {
             var ts = ImGui.CalcTextSize(options[i]);
-            var w = ts.X + S(24);
-            ImGui.SetCursorScreenPos(new(x, p.Y + S(3)));
+            var room = BadgeRoom(badges, i);
+            var w = ts.X + S(32) + room;
+            ImGui.SetCursorScreenPos(new(x, p.Y + S(2)));
             if (ImGui.InvisibleButton($"{id}_{i}", new(w, innerH)) && index != i)
             {
                 index = i;
@@ -378,13 +394,29 @@ public static class Ui
             var mx = ImGui.GetItemRectMax();
             if (i == index)
             {
-                dl.AddRectFilled(mn, mx, Fade(Accent), S(6));
+                dl.AddRectFilled(mn + new Vector2(0, S(1)), mx + new Vector2(0, S(1.5f)), Fade(Theme.Rgb(0x000000, 0.45f)), S(7)); // soft shadow
+                dl.AddRectFilled(mn, mx, Fade(Track), S(7));
+                dl.AddRect(mn, mx, Fade(Theme.Rgb(0xffffff, 0.10f)), S(7));
             }
             else if (hovered)
             {
-                dl.AddRectFilled(mn, mx, Fade(HoverFill), S(6));
+                dl.AddRectFilled(mn, mx, Fade(HoverFill), S(7));
             }
-            dl.AddText(new(mn.X + (w - ts.X) * 0.5f, mn.Y + (innerH - ts.Y) * 0.5f), Fade(i == index ? AccentInk : Muted), options[i]);
+            var tx = mn.X + S(16);
+            dl.AddText(new(tx, mn.Y + (innerH - ts.Y) * 0.5f), Fade(i == index ? Fg : hovered ? Fg : Muted), options[i]);
+            if (room > 0)
+            {
+                using (Fonts.PushSmallStrong())
+                {
+                    var b = badges![i]!;
+                    var bs = ImGui.CalcTextSize(b);
+                    var bw = bs.X + S(12);
+                    var bh = bs.Y + S(2);
+                    var bmin = new Vector2(tx + ts.X + S(6), mn.Y + (innerH - bh) * 0.5f);
+                    dl.AddRectFilled(bmin, bmin + new Vector2(bw, bh), Fade(AccentSoft), bh * 0.5f);
+                    dl.AddText(new(bmin.X + S(6), bmin.Y + S(1)), Fade(AccentText), b);
+                }
+            }
             x += w;
         }
 
@@ -672,53 +704,6 @@ public static class Ui
     }
 
     // ---------- navigation ----------
-
-    public static void NavGroup(string label)
-    {
-        ImGui.Dummy(new(0, S(6)));
-        using (Fonts.PushSmall())
-        {
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + S(10));
-            Text(label.ToUpperInvariant(), Faint);
-        }
-    }
-
-    public static bool NavItem(string id, FontAwesomeIcon icon, string label, bool active)
-    {
-        var w = ImGui.GetContentRegionAvail().X;
-        var h = S(34);
-        var p = ImGui.GetCursorScreenPos();
-        var clicked = ImGui.InvisibleButton(id, new(w, h));
-        var hovered = ImGui.IsItemHovered();
-        if (hovered)
-        {
-            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        }
-
-        var dl = ImGui.GetWindowDrawList();
-        if (active)
-        {
-            dl.AddRectFilled(p, p + new Vector2(w, h), Accent, S(9));
-        }
-        else if (hovered)
-        {
-            dl.AddRectFilled(p, p + new Vector2(w, h), HoverFill, S(9));
-        }
-
-        var fg = active ? AccentInk : hovered ? Fg : Muted;
-        var iconText = icon.ToIconString();
-        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
-        {
-            var isz = ImGui.CalcTextSize(iconText);
-            dl.AddText(new(p.X + S(12), p.Y + (h - isz.Y) * 0.5f), fg, iconText);
-        }
-        using (Fonts.PushStrong())
-        {
-            var tsz = ImGui.CalcTextSize(label);
-            dl.AddText(new(p.X + S(40), p.Y + (h - tsz.Y) * 0.5f), fg, label);
-        }
-        return clicked;
-    }
 
     // Width of the ThemePicker (for a right-aligned settings row).
     public static float ThemePickerWidth
@@ -1031,22 +1016,79 @@ public static class Ui
 
     // ---------- dropdowns and menus ----------
 
-    // Opens a combo of ControlHeight whose popup the caller fills (menu rows, a search box, buttons). `minSize` and
-    // `maxSize` (scaled) constrain the popup; `strong` draws the preview in the Strong font. Returns true when open:
-    // draw the contents, then call EndDropdown.
+    // Width of a chip dropdown showing `preview` (text, padding and the chevron).
+    public static float DropdownWidth(string preview)
+    {
+        using (Fonts.PushBody())
+        {
+            return ImGui.CalcTextSize(preview).X + S(10) * 2 + S(16);
+        }
+    }
+
+    // A quiet chip that opens a popup the caller fills (menu rows, a search box, buttons): the preview in the body
+    // font, a small chevron, a Frame fill with a thin outline. `width` 0 sizes it to the preview. `minSize` and
+    // `maxSize` (scaled) constrain the popup. Returns true when open: draw the contents, then call EndDropdown.
     public static bool BeginDropdown(string id, string preview, float width, Vector2? minSize = null, Vector2? maxSize = null,
         bool strong = false, ImGuiComboFlags flags = ImGuiComboFlags.HeightLarge)
     {
-        ImGui.SetNextItemWidth(width);
+        var w = width > 0 ? width : DropdownWidth(preview);
+        ImGui.SetNextItemWidth(w);
         if (minSize is not null || maxSize is not null)
         {
             ImGui.SetNextWindowSizeConstraints(minSize ?? Vector2.Zero, maxSize ?? new Vector2(float.MaxValue, float.MaxValue));
         }
-        using var fp = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), ControlPadY()));
+        var p = ImGui.GetCursorScreenPos();
+        bool open;
+        using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(S(10), ControlPadY())))
+        using (ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 1f))
+        using (ImRaii.PushColor(ImGuiCol.FrameBg, Frame).Push(ImGuiCol.FrameBgHovered, FrameHover).Push(ImGuiCol.FrameBgActive, FrameHover)
+                   .Push(ImGuiCol.Border, Theme.Rgb(0xffffff, 0.06f)).Push(ImGuiCol.Text, Theme.Rgb(0xc4ccd6)))
+        using (ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, S(8)))
         using (strong ? Fonts.PushStrong() : null)
         {
-            return ImGui.BeginCombo(id, preview, flags);
+            open = ImGui.BeginCombo(id, preview, flags | ImGuiComboFlags.NoArrowButton);
         }
+        var h = ImGui.GetItemRectSize().Y;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var glyph = FontAwesomeIcon.ChevronDown.ToIconString();
+            var scale = 0.6f;
+            var gs = ImGui.CalcTextSize(glyph) * scale;
+            ImGui.GetWindowDrawList().AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, new Vector2(p.X + w - S(10) - gs.X, p.Y + (h - gs.Y) * 0.5f), Fade(Muted), glyph);
+        }
+        return open;
+    }
+
+    // A quiet chip that toggles a filter ("Only stale"): Frame with an outline when off, FrameActive with white text and
+    // an accent outline when on. ControlHeight tall. Returns true when clicked (the value is flipped).
+    public static bool ToggleChip(string id, string label, ref bool on)
+    {
+        float tw;
+        using (Fonts.PushBody())
+        {
+            tw = ImGui.CalcTextSize(label).X;
+        }
+        var size = new Vector2(tw + S(10) * 2, ControlHeight);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        if (clicked)
+        {
+            on = !on;
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var r = S(8);
+        dl.AddRectFilled(p, p + size, Fade(on ? FrameActive : hovered ? FrameHover : Frame), r);
+        dl.AddRect(p, p + size, Fade(on ? WithAlpha(AccentText, 0.5f) : Theme.Rgb(0xffffff, 0.06f)), r);
+        using (Fonts.PushBody())
+        {
+            dl.AddText(new Vector2(p.X + S(10), p.Y + (size.Y - ImGui.GetTextLineHeight()) * 0.5f), Fade(on ? Fg : Theme.Rgb(0xc4ccd6)), label);
+        }
+        return clicked;
     }
 
     // Closes a dropdown opened by BeginDropdown (only when it returned true).
