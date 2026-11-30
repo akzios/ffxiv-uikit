@@ -4,6 +4,15 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.7.0 (2026-11-30)
+
+Additive.
+
+- `Noetic.csproj`: the kit as a library (`Noetic.dll`) for a plugin built from several projects that must share one
+  copy of the kit (one font atlas, one theme). Single-project plugins keep importing `Noetic.props`.
+- `ListRow.Tag(text, tone)`: a short tinted label as a row's icon ("WIPE", "DRG"), shrunk to fit.
+- `ListRow.Draw(..., badge, badgeTone)`: a status pill just left of the row's figures (a grade, a state).
+
 ## v0.6.0 (2026-11-30)
 
 - `PageHead.Draw(icon, title, subtitle, figures)`: an optional 44 px picture before the title (a page showing one item).

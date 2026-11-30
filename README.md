@@ -21,7 +21,7 @@ with one accent color, built on Dalamud's ImGui bindings.
 | `src/AppBar.cs` | The app bar that replaces a title bar: `AppBar.Begin` / `End`, `Brand` (lines up with the rail; mark only when the rail is closed), `Search` (one large borderless field with an accent ring while typing), `Ghost` buttons (dot, round avatar, mono figures, chevron) and `Status` (a tone dot, a label and an optional Stop; returns `StatusClick`). |
 | `src/Rail.cs` | The left navigation rail: `Rail.Begin` / `End`, `Group` (label, or a thin divider when closed), `Item` (icon, name, count badge; closed: icon only, name in a tooltip, badge as a dot) and `Handle` (the round chevron on the rail's edge that opens and closes it). `Rail.Width(collapsed)`. |
 | `src/Figures.cs` | `PageHead.Draw(title, subtitle, figures)`: the page header with up to four `Figure` tiles (label, mono value, gil coin, a caption that says how fresh or how sure; `Text: true` for a word value). `PageHead.Tile` alone. |
-| `src/Lists.cs` | `ListRow.Draw` (icon, title over a muted line, up to two right-aligned figures; `ListRow.Glyph` and `ListRow.Avatar` icons), `SectionList.Draw` (two-line sections, for Settings), `Disclosure.Draw` (a collapsible group header), `PanelHead.Draw` (the top of a detail panel), `Strip.Draw` (a tinted strip that links elsewhere), `Facts` (labelled rows in a panel), `BarRow` (a selectable ranking row: name, bar, value, note) and `RowLook` (the shared hover and selected look). |
+| `src/Lists.cs` | `ListRow.Draw` (icon, title over a muted line, up to two right-aligned figures and an optional status badge; `ListRow.Glyph`, `ListRow.Tag` and `ListRow.Avatar` icons), `SectionList.Draw` (two-line sections, for Settings), `Disclosure.Draw` (a collapsible group header), `PanelHead.Draw` (the top of a detail panel), `Strip.Draw` (a tinted strip that links elsewhere), `Facts` (labelled rows in a panel), `BarRow` (a selectable ranking row: name, bar, value, note) and `RowLook` (the shared hover and selected look). |
 | `src/ActionFooter.cs` | The foot of a detail panel: a "Needs: ..." line with a tone dot, then the panel's one primary button, full width and pinned to the bottom. Disabled, it says why on hover. |
 | `src/Progress.cs` | `Progress.Bar` (thin rounded bar), `Progress.Reach` (how far something got: a bar with a best/target tick and labels under it), `Scrubber` (a seek bar with marks for playback) and `Progress.Step` (done, current, next, skipped, failed). |
 | `src/Activity.cs` | `Activity.Draw` (a running job: name, elapsed, bar, steps, Stop, recent results) and `DrawIdle`; `FloatingBar.Draw` (the small bar left on screen while the main window steps aside: tone icon, title, detail, progress, buttons). |
@@ -46,6 +46,17 @@ with one accent color, built on Dalamud's ImGui bindings.
    using var font = Noetic.Fonts.PushBody();
    Noetic.Ui.Toggle("##x", ref enabled);
    ```
+
+### One plugin, several projects
+
+When a plugin is built from more than one project that all draw with the kit, they must share one copy of it (one
+font atlas, one theme). Instead of importing `Noetic.props` in each, reference the kit as a library from each project:
+
+```xml
+<ProjectReference Include="..\ffxiv-uikit\Noetic.csproj" />
+```
+
+`Noetic.dll` then ships next to the plugin. A single-project plugin keeps importing `Noetic.props`.
 
 The kit uses `unsafe` code (`Ui.SpinningIconButton`), so the plugin needs `AllowUnsafeBlocks` (Dalamud.NET.Sdk turns
 it on).
