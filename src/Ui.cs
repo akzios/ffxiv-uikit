@@ -207,9 +207,11 @@ public static class Ui
     }
 
     // ---------- setting rows ----------
-    // A rows table: label + description on the left, control right-aligned in a fixed column.
+    // A rows table: label + description on the left, control right-aligned in a fixed column. controlWidth (scaled
+    // px): a wider control column for a section whose controls need more room than the standard one (a dropdown and a
+    // button side by side); a narrower value keeps the standard width.
 
-    public static bool BeginRows(string id)
+    public static bool BeginRows(string id, float controlWidth = 0f)
     {
         using var cp = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, new Vector2(0, S(9)));
         if (!ImGui.BeginTable(id, 2, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp))
@@ -217,7 +219,7 @@ public static class Ui
             return false;
         }
         ImGui.TableSetupColumn("label", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn("control", ImGuiTableColumnFlags.WidthFixed, S(ControlWidth + 16));
+        ImGui.TableSetupColumn("control", ImGuiTableColumnFlags.WidthFixed, MathF.Max(S(ControlWidth + 16), controlWidth));
         return true;
     }
 

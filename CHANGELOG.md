@@ -5,6 +5,7 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 ## Unreleased
 
 - `DataTable.CheckCell(on, enabled)`: a tick box in a cell for tables where rows are picked several at a time.
+- `Ui.BeginRows(id, controlWidth)`: an optional wider control column, so a row with several controls is not clipped.
 
 ## v0.2.0 (2026-11-29)
 
