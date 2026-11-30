@@ -2,6 +2,11 @@
 
 The kit is consumed as a git submodule pinned to a commit or a release tag.
 
+## v0.2.0 (2026-11-29)
+
+- Removed the Emerald accent theme. A config that saved it reads back as an unknown value: map it to a theme of
+  your choice at load (`Enum.IsDefined`).
+
 ## v0.1.0 (2026-11-29)
 
 First tagged release.
