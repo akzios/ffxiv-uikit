@@ -14,8 +14,8 @@ public sealed class Fonts : IDisposable
 {
     public static Fonts? Instance { get; set; }
 
-    // basic Latin + Latin-1, general punctuation (dashes, quotes, bullets), arrows, geometric shapes, check mark
-    private static readonly ushort[] GlyphRanges = [0x0020, 0x00FF, 0x2000, 0x206F, 0x2190, 0x21FF, 0x25A0, 0x25FF, 0x2713, 0x2713, 0];
+    // basic Latin + Latin-1, general punctuation (dashes, quotes, bullets), arrows, the minus sign, geometric shapes, check mark
+    private static readonly ushort[] GlyphRanges = [0x0020, 0x00FF, 0x2000, 0x206F, 0x2190, 0x21FF, 0x2212, 0x2212, 0x25A0, 0x25FF, 0x2713, 0x2713, 0];
 
     public readonly IFontHandle Body;
     public readonly IFontHandle Strong;
