@@ -4,6 +4,11 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.5.0 (2026-11-30)
+
+- `Ui.ChipButton(id, label, icon)`: a quiet chip that opens something (a rules popup, a menu), the dropdown chip's look
+  without the chevron, with an optional icon.
+
 ## v0.4.0 (2026-11-30)
 
 Parts for review and progress pages (Foresight's redesign). Additive: nothing changes for existing callers.

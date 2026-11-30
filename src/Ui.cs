@@ -1059,6 +1059,47 @@ public static class Ui
         return open;
     }
 
+    // A quiet chip that opens something (a rules popup, a menu): same look as a dropdown chip, without the chevron, with
+    // an optional Font Awesome icon before the label. ControlHeight tall. Returns true when clicked.
+    public static bool ChipButton(string id, string label, FontAwesomeIcon? icon = null)
+    {
+        float tw;
+        using (Fonts.PushBody())
+        {
+            tw = ImGui.CalcTextSize(label).X;
+        }
+        var iconW = icon is null ? 0f : S(14) + S(6);
+        var size = new Vector2(tw + iconW + S(10) * 2, ControlHeight);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var r = S(8);
+        dl.AddRectFilled(p, p + size, Fade(hovered ? FrameHover : Frame), r);
+        dl.AddRect(p, p + size, Fade(Theme.Rgb(0xffffff, 0.06f)), r);
+        var x = p.X + S(10);
+        if (icon is { } glyph)
+        {
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                var g = glyph.ToIconString();
+                var scale = 0.75f;
+                var gs = ImGui.CalcTextSize(g) * scale;
+                dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, new Vector2(x + (S(14) - gs.X) * 0.5f, p.Y + (size.Y - gs.Y) * 0.5f), Fade(Muted), g);
+            }
+            x += iconW;
+        }
+        using (Fonts.PushBody())
+        {
+            dl.AddText(new Vector2(x, p.Y + (size.Y - ImGui.GetTextLineHeight()) * 0.5f), Fade(hovered ? Fg : Theme.Rgb(0xc4ccd6)), label);
+        }
+        return clicked;
+    }
+
     // A quiet chip that toggles a filter ("Only stale"): Frame with an outline when off, FrameActive with white text and
     // an accent outline when on. ControlHeight tall. Returns true when clicked (the value is flipped).
     public static bool ToggleChip(string id, string label, ref bool on)

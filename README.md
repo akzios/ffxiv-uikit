@@ -9,7 +9,7 @@ with one accent color, built on Dalamud's ImGui bindings.
 |---|---|
 | `src/Theme.cs` | Design tokens (surfaces, text, status colors), the spacing scale (`Space`: 4, 8, 12, 16, 24), semantic `Tone`s, color themes (`AccentTheme`: Blurple, Teal, Steel blue, Pastel pink) and `StyleScope`, which applies the look to a window. |
 | `src/Fonts.cs` | Inter, Space Grotesk and IBM Plex Mono as Dalamud font handles (`Fonts.PushBody()`, `PushHeading()`, `PushMono()`, `PushMonoLarge()`, ...). |
-| `src/Ui.cs` | Components: page header, section labels, `Gap`, toolbar helpers (`ControlHeight`, `ToolbarSummary`, `TextButton`, `SwitchLabel`), settings rows, toggles, sliders, segmented controls, buttons (incl. `DangerButton`), filter chips, pills, image chips, dropdowns and menu rows, dividers, collapsible sections, theme picker, `Fit`. |
+| `src/Ui.cs` | Components: page header, section labels, `Gap`, toolbar helpers (`ControlHeight`, `ToolbarSummary`, `TextButton`, `SwitchLabel`), settings rows, toggles, sliders, segmented controls, buttons (incl. `DangerButton`), filter chips, chip buttons and toggle chips, pills, image chips, dropdowns and menu rows, dividers, collapsible sections, theme picker, `Fit`. |
 | `src/Card.cs` | `Card` (the one container, with an optional title row and action), `StatCard` (label, big mono value, unit, lines, progress) and `StatCard.DrawCompact` (a small tile for panels) and `Callout` (info / warn / danger box). |
 | `src/Badges.cs` | `Badge` (tinted status pill, or `Badge.DrawAt` with the draw list) and `Badge.Dot` (status dot). |
 | `src/KeyValue.cs` | Label / value lists for detail panels and diagnostics. |
