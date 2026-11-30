@@ -4,6 +4,13 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+- `Figure(..., Text: true)`: a word value ("Not yet", a mechanic's name) in the strong body font, on the figures' baseline.
+- `Progress.Reach`: a 6 px bar with an optional best/target tick and left, at and right labels under it.
+- `BarRow`: a selectable ranking row (name, bar, mono value, muted note) with the shared row look.
+- `Charts.Columns`: one column per item with one highlighted, per-column colors, axis and under-column labels, hover
+  tooltips.
+- `Charts.Cells`: a strip of equal tone-colored cells with hover tooltips.
+
 ## v0.3.0 (2026-11-30)
 
 Breaking: `Ui.NavGroup` and `Ui.NavItem` are removed; use `Rail.Group` and `Rail.Item`.

@@ -191,6 +191,139 @@ public static class Charts
         }
     }
 
+    // ---------- columns ----------
+
+    // One column per item, left to right (e.g. how far each attempt got), on a card-less plot `size` big: three grid
+    // lines with `axis` labels (Mono, Muted) on the left, columns in a muted accent and the `highlight` one (-1 = none)
+    // in the full accent, `colorOf(i)` overriding a column's color (0 = default, e.g. Safe for a success). `label(i)` is
+    // drawn under a column when there is room (about every 28 px), and always under the last one. Hovering a column
+    // tints its slot and shows `tooltip(i)`. `max` 0 = the largest value.
+    public static void Columns(string id, IReadOnlyList<float> values, Vector2 size, int highlight = -1, Func<int, string>? label = null,
+        Func<int, string>? tooltip = null, Func<float, string>? axis = null, float max = 0f, Func<int, uint>? colorOf = null)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        var n = values.Count;
+        if (n == 0)
+        {
+            return;
+        }
+        var top = 0f;
+        for (var i = 0; i < n; i++)
+        {
+            top = MathF.Max(top, values[i]);
+        }
+        top = max > 0 ? max : MathF.Max(top, 1e-6f);
+
+        var dl = ImGui.GetWindowDrawList();
+        float smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var left = 0f;
+        if (axis is not null)
+        {
+            using (Fonts.PushMono())
+            {
+                for (var k = 0; k <= 2; k++)
+                {
+                    left = MathF.Max(left, ImGui.CalcTextSize(axis(top * k / 2)).X);
+                }
+            }
+            left += S(Space.Sm);
+        }
+        var bottomPad = label is null ? 0f : smallH + S(Space.Xs);
+        var plotX = p.X + left;
+        var plotW = size.X - left;
+        var plotTop = p.Y + S(Space.Sm);
+        var plotH = size.Y - bottomPad - S(Space.Sm);
+        float Y(float v) => plotTop + plotH * (1 - Math.Clamp(v / top, 0f, 1f));
+
+        for (var k = 0; k <= 2; k++)
+        {
+            var y = Y(top * k / 2);
+            dl.AddLine(new Vector2(plotX, y), new Vector2(plotX + plotW, y), Fade(k == 0 ? Stroke2 : Stroke));
+            if (axis is not null && k > 0)
+            {
+                using (Fonts.PushMono())
+                {
+                    var t = axis(top * k / 2);
+                    dl.AddText(new Vector2(p.X + left - S(Space.Sm) - ImGui.CalcTextSize(t).X, y - ImGui.GetTextLineHeight() * 0.5f), Fade(Muted), t);
+                }
+            }
+        }
+
+        var slot = plotW / n;
+        var colW = MathF.Min(S(30), MathF.Max(S(3), slot - S(6)));
+        var every = Math.Max(1, (int)MathF.Ceiling(S(28) / slot));
+        var hoverIndex = -1;
+        if (hovered)
+        {
+            hoverIndex = Math.Clamp((int)((ImGui.GetMousePos().X - plotX) / slot), 0, n - 1);
+            var hx = plotX + hoverIndex * slot;
+            dl.AddRectFilled(new Vector2(hx, plotTop), new Vector2(hx + slot, plotTop + plotH), Fade(HoverFill), S(4));
+        }
+        for (var i = 0; i < n; i++)
+        {
+            var x0 = plotX + i * slot + (slot - colW) * 0.5f;
+            var y0 = Y(values[i]);
+            var bottom = Y(0);
+            var custom = colorOf?.Invoke(i) ?? 0u;
+            var c = custom != 0 ? custom : i == highlight ? Accent : WithAlpha(Accent, 0.45f);
+            if (bottom - y0 > 0.5f)
+            {
+                dl.AddRectFilled(new Vector2(x0, y0), new Vector2(x0 + colW, bottom), Fade(c), MathF.Min(S(4), colW * 0.5f), ImDrawFlags.RoundCornersTop);
+            }
+            if (label is not null && (i % every == 0 || i == n - 1))
+            {
+                using (Fonts.PushSmall())
+                {
+                    var t = label(i);
+                    var tw = ImGui.CalcTextSize(t).X;
+                    dl.AddText(new Vector2(x0 + colW * 0.5f - tw * 0.5f, bottom + S(Space.Xs)), Fade(i == highlight ? Fg : Muted), t);
+                }
+            }
+        }
+        if (hoverIndex >= 0 && tooltip is not null)
+        {
+            Ui.Tooltip(tooltip(hoverIndex));
+        }
+    }
+
+    // ---------- cells ----------
+
+    // A row of equal cells, one per attempt or sample, each filled with its tone's color (e.g. clean = Safe, someone
+    // died = Danger), `height` px tall (unscaled) across `width` (0 = the content width). Hovering a cell shows
+    // `tooltip(i)`. Pair it with LegendItem when the tones need naming.
+    public static void Cells(string id, IReadOnlyList<Tone> cells, float width = 0f, float height = 22f, Func<int, string>? tooltip = null)
+    {
+        var w = width > 0 ? width : ImGui.GetContentRegionAvail().X;
+        var h = S(height);
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton(id, new Vector2(w, h));
+        var n = cells.Count;
+        if (n == 0)
+        {
+            return;
+        }
+        var gap = S(Space.Xs);
+        var cw = MathF.Max(S(2), (w - gap * (n - 1)) / n);
+        var dl = ImGui.GetWindowDrawList();
+        var hoverIndex = ImGui.IsItemHovered() ? Math.Clamp((int)((ImGui.GetMousePos().X - p.X) / (cw + gap)), 0, n - 1) : -1;
+        for (var i = 0; i < n; i++)
+        {
+            var x = p.X + i * (cw + gap);
+            var c = ToneColor(cells[i]);
+            dl.AddRectFilled(new Vector2(x, p.Y), new Vector2(x + cw, p.Y + h), Fade(i == hoverIndex ? c : WithAlpha(c, 0.8f)), S(4));
+        }
+        if (hoverIndex >= 0 && tooltip is not null)
+        {
+            Ui.Tooltip(tooltip(hoverIndex));
+        }
+    }
+
     // ---------- range chart ----------
 
     // Evenly spaced ranges (e.g. one per day): a vertical low-high line per point with its middle value as a dot, a

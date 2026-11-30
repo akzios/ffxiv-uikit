@@ -6,7 +6,10 @@ namespace Noetic;
 
 // One figure for a page header: a label, a value (mono; gil adds the coin) and a short caption that says how fresh or
 // how sure it is ("live", "2 h ago", "estimate"). Never shows an estimate as a fact: the caption carries it.
-public readonly record struct Figure(string Label, string Value, string? Caption = null, uint ValueColor = 0, uint CaptionColor = 0, bool Gil = false);
+// `Text` shows a word value ("Not yet", a mechanic's name) in the strong body font instead of large mono figures,
+// sitting on the same baseline, shortened with an ellipsis when it does not fit.
+public readonly record struct Figure(string Label, string Value, string? Caption = null, uint ValueColor = 0, uint CaptionColor = 0, bool Gil = false,
+    bool Text = false);
 
 // The page header of the redesign: title and one muted line on the left, up to four figure tiles on the right.
 public static class PageHead
@@ -95,6 +98,21 @@ public static class PageHead
             dl.AddText(new Vector2(x, y), Fade(Muted), Ui.Fit(f.Label, inner));
             y += ImGui.GetTextLineHeight();
         }
+        if (f.Text)
+        {
+            float line;
+            using (Fonts.PushMonoLarge())
+            {
+                line = ImGui.GetTextLineHeight();
+            }
+            using (Fonts.PushStrong())
+            {
+                var th = ImGui.GetTextLineHeight();
+                dl.AddText(new Vector2(x, y + line - th - S(1)), Fade(f.ValueColor == 0 ? Fg : f.ValueColor), Ui.Fit(f.Value, inner));
+            }
+            y += line + S(2);
+        }
+        else
         using (Fonts.PushMonoLarge())
         {
             var value = Ui.Fit(f.Value, inner - (f.Gil ? Gil.UnitWidth : 0));

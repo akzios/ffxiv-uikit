@@ -353,3 +353,78 @@ public static class PanelHead
         ImGui.Dummy(new Vector2(w, MathF.Max(size, headH + smallH)));
     }
 }
+
+// A list row that is a bar (rankings: "clean rate by mechanic", "what kills people most"): the name in a fixed left
+// column, a 6 px bar filled to `fill` (0..1) in `color` (0 = Accent), the value right-aligned in mono and an optional
+// muted note after it. 40 px tall; hover and selection use RowLook. Long names are shortened; the full name and
+// `tooltip` show on hover. Returns true when clicked.
+public static class BarRow
+{
+    public static float Height => S(40);
+
+    public static bool Draw(string id, bool selected, string label, float fill, string value, string? note = null, uint color = 0,
+        string? tooltip = null, float labelWidth = 190f, float valueWidth = 44f, float noteWidth = 72f)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var h = Height;
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        if (selected)
+        {
+            RowLook.Selected(dl, p, p + new Vector2(w, h));
+        }
+        else if (hovered)
+        {
+            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+        }
+
+        var pad = S(Space.Md);
+        var labelW = MathF.Min(S(labelWidth), w * 0.4f);
+        var valueW = S(valueWidth);
+        var noteW = note is null ? 0f : S(noteWidth);
+        var cy = p.Y + h * 0.5f;
+        var shown = Ui.Fit(label, labelW - S(Space.Sm));
+        dl.AddText(new Vector2(p.X + pad, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(Fg), shown);
+
+        var right = p.X + w - pad;
+        if (note is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                var nw = ImGui.CalcTextSize(note).X;
+                dl.AddText(new Vector2(right - nw, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(Muted), note);
+            }
+            right -= noteW + S(Space.Sm);
+        }
+        using (Fonts.PushMono())
+        {
+            var vw = ImGui.CalcTextSize(value).X;
+            dl.AddText(new Vector2(right - vw, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(Fg), value);
+        }
+        right -= valueW + S(Space.Md);
+
+        var barX = p.X + pad + labelW;
+        var barW = MathF.Max(0, right - barX);
+        var bh = S(6);
+        var by = cy - bh * 0.5f;
+        dl.AddRectFilled(new Vector2(barX, by), new Vector2(barX + barW, by + bh), Fade(Track), bh * 0.5f);
+        var f = Math.Clamp(fill, 0f, 1f);
+        if (f > 0 && barW > 0)
+        {
+            dl.AddRectFilled(new Vector2(barX, by), new Vector2(barX + MathF.Max(bh, barW * f), by + bh), Fade(color == 0 ? Accent : color), bh * 0.5f);
+        }
+
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            var tip = shown != label ? (tooltip is { Length: > 0 } ? $"{label}\n{tooltip}" : label) : tooltip;
+            if (tip is { Length: > 0 })
+            {
+                Ui.Tooltip(tip);
+            }
+        }
+        return clicked;
+    }
+}
