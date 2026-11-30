@@ -4,6 +4,10 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.4.0 (2026-11-30)
+
+Parts for review and progress pages (Foresight's redesign). Additive: nothing changes for existing callers.
+
 - `Figure(..., Text: true)`: a word value ("Not yet", a mechanic's name) in the strong body font, on the figures' baseline.
 - `Progress.Reach`: a 6 px bar with an optional best/target tick and left, at and right labels under it.
 - `BarRow`: a selectable ranking row (name, bar, mono value, muted note) with the shared row look.
