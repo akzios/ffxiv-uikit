@@ -78,7 +78,12 @@ public static class ContextMenu
     // A divider, then an optional small caps label for the next rows.
     public static void Section(string? label = null)
     {
-        Ui.Divider(Space.Xs, Space.Xs);
+        // the line sits in the middle of the space between the rows above and below (item spacing on both sides)
+        var p = ImGui.GetCursorScreenPos();
+        var h = S(Space.Xs);
+        ImGui.Dummy(new Vector2(0, h));
+        var y = MathF.Round(p.Y + h * 0.5f);
+        ImGui.GetWindowDrawList().AddLine(new Vector2(p.X, y), new Vector2(p.X + ImGui.GetContentRegionAvail().X, y), Fade(Stroke));
         if (label is not { Length: > 0 })
         {
             return;

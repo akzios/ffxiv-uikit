@@ -1101,11 +1101,13 @@ public static class Ui
     // before it and `below` (default: the same) after it: separates groups in a card, panel, popup or tooltip.
     public static void Divider(float above = Space.Md, float? below = null, float width = 0f)
     {
-        Gap(above);
+        // `above` and `below` are the distances from the previous item's bottom to the line and from the line to the next
+        // item's top, item spacing included (so small values do not put the line inside the next row)
         var p = ImGui.GetCursorScreenPos();
+        var lineY = MathF.Round(p.Y - ImGui.GetStyle().ItemSpacing.Y + S(above));
         var w = width > 0f ? width : ImGui.GetContentRegionAvail().X;
-        ImGui.GetWindowDrawList().AddLine(p, p + new Vector2(w, 0), Fade(Stroke));
-        Gap(below ?? above);
+        ImGui.GetWindowDrawList().AddLine(new Vector2(p.X, lineY), new Vector2(p.X + w, lineY), Fade(Stroke));
+        Gap(above + (below ?? above));
     }
 
     // Draws text in the current font with its right edge at `right`, top at `y` (screen coordinates), with the draw
