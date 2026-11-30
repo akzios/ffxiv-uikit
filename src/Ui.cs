@@ -821,9 +821,11 @@ public static class Ui
     // An IconButton (ControlHeight square, same hover and colors) whose glyph turns while `spinning`, in the accent
     // text color: a refresh that is in progress. The glyph's vertices are rotated about the button's centre. No hand
     // cursor while spinning; the click is still reported, so the caller decides whether to ignore it.
-    public static unsafe bool SpinningIconButton(string id, FontAwesomeIcon icon, bool spinning)
+    public static bool SpinningIconButton(string id, FontAwesomeIcon icon, bool spinning) => SpinningIconButton(id, icon, spinning, ControlHeight);
+
+    // The same at a given size (a small one sits inline with a line of text; the glyph shrinks with it).
+    public static unsafe bool SpinningIconButton(string id, FontAwesomeIcon icon, bool spinning, float size)
     {
-        var size = ControlHeight;
         var p = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
         var hovered = ImGui.IsItemHovered();
@@ -834,14 +836,15 @@ public static class Ui
         var dl = ImGui.GetWindowDrawList();
         if (hovered)
         {
-            dl.AddRectFilled(p, p + new Vector2(size, size), Fade(HoverFill), S(8));
+            dl.AddRectFilled(p, p + new Vector2(size, size), Fade(HoverFill), MathF.Min(S(8), size * 0.3f));
         }
         var text = icon.ToIconString();
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
         {
-            var ts = ImGui.CalcTextSize(text);
+            var fontSize = ImGui.GetFontSize() * MathF.Min(1f, size / ControlHeight * 1.15f);
+            var ts = ImGui.CalcTextSize(text) * (fontSize / ImGui.GetFontSize());
             var first = dl.VtxBuffer.Size;
-            dl.AddText(p + (new Vector2(size, size) - ts) * 0.5f, Fade(spinning ? AccentText : hovered ? Fg : Muted), text);
+            dl.AddText(ImGui.GetFont(), fontSize, p + (new Vector2(size, size) - ts) * 0.5f, Fade(spinning ? AccentText : hovered ? Fg : Muted), text);
             if (spinning)
             {
                 var angle = (float)(ImGui.GetTime() * Math.PI * 2 % (Math.PI * 2));
