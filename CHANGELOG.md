@@ -4,6 +4,14 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.8.0 (2026-11-30)
+
+Additive.
+
+- `PageNav.Draw(id, back, title, previous, next, action)`: the strip above an opened page ("‹ Back / where you are",
+  previous / next in the list it came from, the page's one action), all chips of `Ui.ControlHeight`; returns the
+  `PageNavClick` that was clicked.
+
 ## v0.7.0 (2026-11-30)
 
 Additive.
