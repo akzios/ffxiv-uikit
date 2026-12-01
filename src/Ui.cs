@@ -206,6 +206,76 @@ public static class Ui
         }
     }
 
+    // ---------- loading ----------
+
+    // A turning cog at the cursor, `size` square (0: one text line), in AccentText unless a color is given. Takes its
+    // room as an item, so text can follow on the same line.
+    public static unsafe void Spinner(float size = 0f, uint color = 0)
+    {
+        size = size > 0 ? size : ImGui.GetTextLineHeight();
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(size, size));
+        var dl = ImGui.GetWindowDrawList();
+        var text = FontAwesomeIcon.Cog.ToIconString();
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var fontSize = size * 0.9f;
+            var ts = ImGui.CalcTextSize(text) * (fontSize / ImGui.GetFontSize());
+            var first = dl.VtxBuffer.Size;
+            dl.AddText(ImGui.GetFont(), fontSize, p + (new Vector2(size, size) - ts) * 0.5f, Fade(color == 0 ? AccentText : color), text);
+            var angle = (float)(ImGui.GetTime() * Math.PI * 1.5 % (Math.PI * 2));
+            var (sin, cos) = MathF.SinCos(angle);
+            var c = p + new Vector2(size, size) * 0.5f;
+            for (var i = first; i < dl.VtxBuffer.Size; i++)
+            {
+                var v = &dl.VtxBuffer.Data[i];
+                var d = v->Pos - c;
+                v->Pos = c + new Vector2(d.X * cos - d.Y * sin, d.X * sin + d.Y * cos);
+            }
+        }
+    }
+
+    // A line that says something is loading: a small turning cog, then the text (in `color`, Muted by default).
+    public static void LoadingText(string text, uint color = 0)
+    {
+        var y = ImGui.GetCursorPosY();
+        Spinner(ImGui.GetTextLineHeight(), color == 0 ? 0 : color);
+        ImGui.SameLine(0, S(Space.Sm));
+        ImGui.SetCursorPosY(y);
+        Text(text, color == 0 ? Muted : color);
+    }
+
+    // EmptyState for something still loading: the same centred title and line, with a turning cog above them.
+    public static void LoadingState(string title, string body)
+    {
+        var avail = ImGui.GetContentRegionAvail();
+        var cog = S(28);
+        var top = ImGui.GetCursorPosY() + MathF.Max(S(24), avail.Y * 0.3f) - cog - S(Space.Md);
+        ImGui.SetCursorPos(new Vector2(ImGui.GetCursorPosX() + MathF.Max(0, (avail.X - cog) * 0.5f), MathF.Max(ImGui.GetCursorPosY(), top)));
+        var x = ImGui.GetCursorPosX() - MathF.Max(0, (avail.X - cog) * 0.5f);
+        Spinner(cog);
+        ImGui.SetCursorPosX(x);
+        Gap(Space.Md);
+        var avail2 = ImGui.GetContentRegionAvail();
+        float w;
+        using (Fonts.PushHeading())
+        {
+            w = ImGui.CalcTextSize(title).X;
+        }
+        var bodyW = MathF.Min(ImGui.CalcTextSize(body).X, avail2.X * 0.8f);
+        using (Fonts.PushHeading())
+        {
+            ImGui.SetCursorPosX(x + MathF.Max(0, (avail2.X - w) * 0.5f));
+            Text(title, Fg);
+        }
+        ImGui.SetCursorPosX(x + MathF.Max(0, (avail2.X - bodyW) * 0.5f));
+        using (ImRaii.TextWrapPos(ImGui.GetCursorPosX() + bodyW))
+        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
+        {
+            ImGui.TextUnformatted(body);
+        }
+    }
+
     // ---------- setting rows ----------
     // A rows table: label + description on the left, control right-aligned in a fixed column. controlWidth (scaled
     // px): a wider control column for a section whose controls need more room than the standard one (a dropdown and a

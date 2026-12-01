@@ -4,6 +4,14 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.9.0 (2026-11-30)
+
+Additive.
+
+- `Ui.Spinner(size, color)`: a turning cog, for anything that is loading.
+- `Ui.LoadingText(text, color)`: a small cog, then the line ("Fetching prices…").
+- `Ui.LoadingState(title, body)`: `EmptyState` for a view that is still loading, with a cog above the title.
+
 ## v0.8.0 (2026-11-30)
 
 Additive.
