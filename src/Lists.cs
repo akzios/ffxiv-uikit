@@ -199,6 +199,98 @@ public static class SectionList
         }
         return changed;
     }
+
+    // A section that opens into entries of its own ("Display" over Radar, HUD, ...): the name over its muted line, with
+    // a chevron on the right (down while open). Drawn like a Draw row; it is never the selected row itself (its
+    // entries are). Returns true when clicked: the caller flips `open`.
+    public static bool Group(string id, string name, string sub, bool open)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var h = S(Space.Sm) * 2 + bodyH + smallH + S(2);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        if (hovered)
+        {
+            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var x = p.X + S(Space.Md);
+        var chevW = S(12);
+        var tw = w - S(Space.Md) * 3 - chevW;
+        dl.AddText(new Vector2(x, p.Y + S(Space.Sm)), Fade(Fg), Ui.Fit(name, tw));
+        if (sub.Length > 0)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, p.Y + S(Space.Sm) + bodyH + S(2)), Fade(Muted), Ui.Fit(sub, tw));
+            }
+        }
+        // chevron: right while closed, down while open
+        var c = new Vector2(p.X + w - S(Space.Md) - chevW * 0.5f, p.Y + h * 0.5f);
+        var k = S(3.5f);
+        var col = Fade(hovered ? Fg : Muted);
+        var (a, m, e) = open
+            ? (c + new Vector2(-k, -k * 0.5f), c + new Vector2(0, k * 0.5f), c + new Vector2(k, -k * 0.5f))
+            : (c + new Vector2(-k * 0.5f, -k), c + new Vector2(k * 0.5f, 0), c + new Vector2(-k * 0.5f, k));
+        dl.AddLine(a, m, col, S(1.6f));
+        dl.AddLine(m, e, col, S(1.6f));
+        ImGui.Dummy(new Vector2(0, S(2)));
+        return clicked;
+    }
+
+    // One entry inside a Group, indented under a thin guide line: a status dot (Safe when `on`, Faint when off), the
+    // name, and a short muted state on the right ("On", "Off"). Selection and hover use RowLook. Returns true when
+    // clicked.
+    public static bool Child(string id, string name, bool selected, bool on, string? state = null)
+    {
+        var indent = S(Space.Md);
+        var w = ImGui.GetContentRegionAvail().X - indent;
+        var h = S(34);
+        var start = ImGui.GetCursorScreenPos();
+        var p = start + new Vector2(indent, 0);
+        ImGui.SetCursorScreenPos(p);
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddLine(new Vector2(start.X + S(Space.Sm), p.Y), new Vector2(start.X + S(Space.Sm), p.Y + h + S(2)), Fade(Stroke), S(1));
+        if (selected)
+        {
+            RowLook.Selected(dl, p, p + new Vector2(w, h));
+        }
+        else if (hovered)
+        {
+            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+        }
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dot = S(3.5f);
+        var x = p.X + S(Space.Md);
+        dl.AddCircleFilled(new Vector2(x + dot, p.Y + h * 0.5f), dot, Fade(on ? Safe : Faint));
+        x += dot * 2 + S(Space.Sm);
+        float stateW = 0;
+        if (state is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                stateW = ImGui.CalcTextSize(state).X;
+                dl.AddText(new Vector2(p.X + w - S(Space.Md) - stateW, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), state);
+            }
+        }
+        var tw = p.X + w - S(Space.Md) - (stateW > 0 ? stateW + S(Space.Sm) : 0) - x;
+        dl.AddText(new Vector2(x, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(selected || hovered ? Fg : Rgb(0xc4ccd6)), Ui.Fit(name, MathF.Max(0, tw)));
+        ImGui.SetCursorScreenPos(new Vector2(start.X, p.Y + h));
+        ImGui.Dummy(new Vector2(0, S(2)));
+        return clicked;
+    }
 }
 
 // A soft tinted strip inside a panel that points somewhere else ("Could go: old medicine · Suggested: sell" with

@@ -4,6 +4,16 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.10.0 (2026-12-01)
+
+Additive.
+
+- `SectionList.Group(id, name, sub, open)`: a section that opens into entries of its own ("Display" over Radar, HUD, ...),
+  with a chevron; `SectionList.Child(id, name, selected, on, state)`: one indented entry with a status dot and a short
+  state ("On", "Off").
+- `PreviewFrame.Begin(id, size, caption, off)` / `End(area)`: a stand-in for the game screen to sketch a preview of
+  something drawn in game; when off, the sketch is faded with a note.
+
 ## v0.9.0 (2026-11-30)
 
 Additive.
