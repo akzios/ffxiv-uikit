@@ -4,6 +4,16 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.11.0 (2026-12-02)
+
+Breaking: the kit is now **Prism**, one product under the Noetic umbrella like Foresight and Flux.
+
+- Namespace `Noetic` → `Noetic.Prism`. Plugins whose own namespace is `Noetic.<Plugin>` no longer see the kit through
+  the parent namespace: add `using Noetic.Prism;` (and `using static Noetic.Prism.Theme;` where `Theme` members were
+  used unqualified).
+- `Noetic.props` → `Prism.props`, `Noetic.csproj` → `Prism.csproj`, `Noetic.dll` → `Prism.dll`.
+- Embedded fonts are named `Noetic.Prism.Fonts.*`; font handles `Prism Inter`, `Prism Plex Mono`, `Prism Space Grotesk`.
+
 ## v0.10.0 (2026-12-01)
 
 Additive.
