@@ -2,9 +2,9 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // What was clicked on a PageNav strip.
 public enum PageNavClick

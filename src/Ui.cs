@@ -4,9 +4,9 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // The look of a Ui.Pill.
 public enum PillStyle
@@ -27,7 +27,7 @@ public enum ChipAction
     Remove, // its x was clicked
 }
 
-// Noetic components: rows, toggles, sliders, segmented controls, buttons, chips, navigation, theme picker.
+// Prism components: rows, toggles, sliders, segmented controls, buttons, chips, navigation, theme picker.
 public static class Ui
 {
     public const float ControlWidth = 220f; // standard width of the right-hand control column, unscaled

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // One slot of a paired bar chart: two values (e.g. income and expenses) under one axis label.
 public readonly record struct BarSlot(string Label, string Title, long A, long B);

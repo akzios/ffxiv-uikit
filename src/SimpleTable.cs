@@ -2,9 +2,9 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // A lightweight table for small static lists inside panels and tooltips (a few to a few dozen rows): the same header,
 // cell padding and no-lines look as DataTable, 28 px rows, every cell vertically centred, numbers right-aligned in

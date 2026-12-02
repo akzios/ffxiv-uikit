@@ -2,9 +2,9 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // The left navigation rail. Open it shows group labels, icons, page names and count badges; collapsed it is icons
 // only (the name in a tooltip, a count as a dot on the icon). A round chevron on the rail's right edge switches.

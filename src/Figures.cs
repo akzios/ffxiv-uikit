@@ -1,8 +1,8 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // One figure for a page header: a label, a value (mono; gil adds the coin) and a short caption that says how fresh or
 // how sure it is ("live", "2 h ago", "estimate"). Never shows an estimate as a fact: the caption carries it.

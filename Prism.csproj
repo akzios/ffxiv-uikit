@@ -1,13 +1,13 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <!--
-    The kit as its own assembly (Noetic.dll), for a plugin made of several projects that must share ONE copy of the kit
-    (one font atlas, one theme): reference this project from each of them instead of importing Noetic.props.
-    A single-project plugin keeps importing Noetic.props (the sources compile into the plugin's own assembly).
+    The kit as its own assembly (Prism.dll), for a plugin made of several projects that must share ONE copy of the kit
+    (one font atlas, one theme): reference this project from each of them instead of importing Prism.props.
+    A single-project plugin keeps importing Prism.props (the sources compile into the plugin's own assembly).
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
-    <AssemblyName>Noetic</AssemblyName>
-    <RootNamespace>Noetic</RootNamespace>
+    <AssemblyName>Prism</AssemblyName>
+    <RootNamespace>Noetic.Prism</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -16,5 +16,5 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
-  <Import Project="Noetic.props" />
+  <Import Project="Prism.props" />
 </Project>

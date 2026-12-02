@@ -4,7 +4,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // Color themes. Add new ones at the end (the value is stored in plugin configs).
 public enum AccentTheme

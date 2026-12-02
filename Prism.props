@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Prism: the shared UI kit (namespace Noetic.Prism) for akzios FFXIV plugins. Import this file from a plugin's .csproj:
+      <Import Project="path\to\ffxiv-uikit\Prism.props" />
+    The kit's sources compile into the plugin's own assembly (no separate DLL), so plugins never clash at runtime.
+  -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)src\**\*.cs" Link="Prism\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)fonts\*.ttf" Link="Prism\fonts\%(Filename)%(Extension)" LogicalName="Noetic.Prism.Fonts.%(Filename)%(Extension)" />
+    <None Include="$(MSBuildThisFileDirectory)fonts\OFL-*.txt" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

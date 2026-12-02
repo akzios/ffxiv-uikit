@@ -4,9 +4,9 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // A link under a toast's text ("Show listings", "Try again"). Clicking it runs OnClick and closes the toast.
 public sealed record ToastAction(string Label, Action OnClick);

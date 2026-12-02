@@ -1,8 +1,8 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // The foot of a detail panel: what the one action needs (a dot in its tone and one short line, e.g. "Needs: you at a
 // summoning bell"), then the panel's single primary button, full width. Pinned to the bottom of the current child

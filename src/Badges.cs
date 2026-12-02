@@ -1,8 +1,8 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // Status markers. A Badge is a small tinted pill with text in the tone's color (Undercut, Lowest, Ready, HQ, Live);
 // a Dot is a small filled circle for a status beside text. Both take exactly one text line of the surrounding font,

@@ -1,9 +1,9 @@
 using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // A stand-in for the game screen, for previews of what a plugin draws in game (a radar, HUD windows, a bar): a
 // rounded frame with a dusk-to-floor gradient, a small uppercase caption in the top-left corner, and, when `off`, the

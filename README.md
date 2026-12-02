@@ -1,7 +1,8 @@
 # ffxiv-uikit
 
-**Noetic**, the shared UI kit for akzios FFXIV (Dalamud) plugins such as Foresight and Ledger: a dark, minimal look
-with one accent color, built on Dalamud's ImGui bindings.
+**Prism**, the shared UI kit for the Noetic family of FFXIV (Dalamud) plugins (Foresight, Flux, Ledger): a dark,
+minimal look with one accent color, built on Dalamud's ImGui bindings. Namespace `Noetic.Prism`, DLL `Prism.dll`,
+next to `Noetic.Foresight` / `Foresight.dll` and `Noetic.Flux` / `Flux.dll`.
 
 ## What's inside
 
@@ -32,31 +33,31 @@ with one accent color, built on Dalamud's ImGui bindings.
 ## Use it in a plugin
 
 1. Add the repo as a submodule: `git submodule add https://github.com/akzios/ffxiv-uikit.git ffxiv-uikit`
-2. Import it in the plugin's `.csproj`: `<Import Project="..\ffxiv-uikit\Noetic.props" />`
+2. Import it in the plugin's `.csproj`: `<Import Project="..\ffxiv-uikit\Prism.props" />`
    The sources compile into the plugin's own DLL, and the font licenses are copied to `licenses/`.
 3. At startup:
    ```csharp
-   Noetic.Kit.Init(pluginInterface, textureProvider); // the texture provider is optional (gil coin)
-   Noetic.Fonts.Instance = new Noetic.Fonts(pluginInterface.UiBuilder.FontAtlas);
-   Noetic.Theme.Apply(config.Theme); // the user's chosen color theme
+   Noetic.Prism.Kit.Init(pluginInterface, textureProvider); // the texture provider is optional (gil coin)
+   Noetic.Prism.Fonts.Instance = new Noetic.Prism.Fonts(pluginInterface.UiBuilder.FontAtlas);
+   Noetic.Prism.Theme.Apply(config.Theme); // the user's chosen color theme
    ```
 4. Draw a window with the look:
    ```csharp
-   using var style = new Noetic.StyleScope();
-   using var font = Noetic.Fonts.PushBody();
-   Noetic.Ui.Toggle("##x", ref enabled);
+   using var style = new Noetic.Prism.StyleScope();
+   using var font = Noetic.Prism.Fonts.PushBody();
+   Noetic.Prism.Ui.Toggle("##x", ref enabled);
    ```
 
 ### One plugin, several projects
 
 When a plugin is built from more than one project that all draw with the kit, they must share one copy of it (one
-font atlas, one theme). Instead of importing `Noetic.props` in each, reference the kit as a library from each project:
+font atlas, one theme). Instead of importing `Prism.props` in each, reference the kit as a library from each project:
 
 ```xml
-<ProjectReference Include="..\ffxiv-uikit\Noetic.csproj" />
+<ProjectReference Include="..\ffxiv-uikit\Prism.csproj" />
 ```
 
-`Noetic.dll` then ships next to the plugin. A single-project plugin keeps importing `Noetic.props`.
+`Prism.dll` then ships next to the plugin. A single-project plugin keeps importing `Prism.props`.
 
 The kit uses `unsafe` code (`Ui.SpinningIconButton`), so the plugin needs `AllowUnsafeBlocks` (Dalamud.NET.Sdk turns
 it on).

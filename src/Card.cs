@@ -3,9 +3,9 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // The one container: a Frame-colored, rounded (10 px), borderless child window with the standard inner padding
 // (16 horizontal, 14 vertical) and an optional title row.

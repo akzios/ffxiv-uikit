@@ -2,9 +2,9 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // Draws an item's picture into a square at a screen position (a game icon, an avatar, a tinted glyph).
 public delegate void IconDrawer(ImDrawListPtr dl, Vector2 pos, float size);

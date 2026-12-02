@@ -5,9 +5,9 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // A virtualized, sortable, selectable table for large lists. Only visible rows are drawn (ImGuiListClipper), the sorted
 // order is cached and recomputed only when the rows or the sort column change, and the whole row is one click target.

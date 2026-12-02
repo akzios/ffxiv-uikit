@@ -5,10 +5,10 @@ using Dalamud.Interface;
 using Dalamud.Interface.ManagedFontAtlas;
 using System.IO;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // Kit typefaces: Inter (body), Space Grotesk (headings) and IBM Plex Mono (numbers), all SIL OFL 1.1, embedded in the
-// plugin assembly by Noetic.props. Each role is a separate Dalamud font handle; push one with `using`.
+// plugin assembly by Prism.props. Each role is a separate Dalamud font handle; push one with `using`.
 // Glyphs for the client language (e.g. Japanese names) are merged in from Dalamud's own fonts.
 public sealed class Fonts : IDisposable
 {
@@ -34,14 +34,14 @@ public sealed class Fonts : IDisposable
         var mono = LoadResource("IBMPlexMono-Medium.ttf");
         var basePx = UiBuilder.DefaultFontSizePx;
 
-        Body = Create(atlas, regular, basePx, "Noetic Inter");
-        Strong = Create(atlas, semibold, basePx, "Noetic Inter SemiBold");
-        Small = Create(atlas, regular, basePx * 0.86f, "Noetic Inter Small");
-        SmallStrong = Create(atlas, semibold, basePx * 0.82f, "Noetic Inter SemiBold Small");
-        Mono = Create(atlas, mono, basePx * 0.86f, "Noetic Plex Mono");
-        MonoLarge = Create(atlas, mono, basePx * 1.36f, "Noetic Plex Mono Large");
-        Heading = Create(atlas, display, basePx * 1.22f, "Noetic Space Grotesk");
-        Title = Create(atlas, display, basePx * 1.5f, "Noetic Space Grotesk Title");
+        Body = Create(atlas, regular, basePx, "Prism Inter");
+        Strong = Create(atlas, semibold, basePx, "Prism Inter SemiBold");
+        Small = Create(atlas, regular, basePx * 0.86f, "Prism Inter Small");
+        SmallStrong = Create(atlas, semibold, basePx * 0.82f, "Prism Inter SemiBold Small");
+        Mono = Create(atlas, mono, basePx * 0.86f, "Prism Plex Mono");
+        MonoLarge = Create(atlas, mono, basePx * 1.36f, "Prism Plex Mono Large");
+        Heading = Create(atlas, display, basePx * 1.22f, "Prism Space Grotesk");
+        Title = Create(atlas, display, basePx * 1.5f, "Prism Space Grotesk Title");
     }
 
     public void Dispose()
@@ -67,7 +67,7 @@ public sealed class Fonts : IDisposable
 
     private static byte[] LoadResource(string fileName)
     {
-        var name = $"Noetic.Fonts.{fileName}";
+        var name = $"Noetic.Prism.Fonts.{fileName}";
         using var stream = typeof(Fonts).Assembly.GetManifestResourceStream(name)
             ?? throw new FileNotFoundException($"Embedded font resource '{name}' not found");
         using var ms = new MemoryStream();

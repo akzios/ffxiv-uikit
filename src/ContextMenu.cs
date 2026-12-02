@@ -3,9 +3,9 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // A right-click menu in the kit's look: a muted title, icon rows (Ui.MenuRow) that close the menu when chosen,
 // sections with a divider and a small caps label, and disabled rows that explain why on hover.

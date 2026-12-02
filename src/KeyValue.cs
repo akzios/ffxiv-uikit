@@ -2,9 +2,9 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
-using static Noetic.Theme;
+using static Noetic.Prism.Theme;
 
-namespace Noetic;
+namespace Noetic.Prism;
 
 // A label / value list for detail panels and diagnostics: the label left in Muted, the value right-aligned in Fg (or
 // a given color), optionally in Mono for numbers. Rows are 28 px apart, like SimpleTable rows; a value too long for
