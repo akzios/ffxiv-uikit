@@ -4,6 +4,17 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+- `DESIGN.md`: the kit's design language (button kinds, where actions live, filters and toolbars, removing and
+  destroying, words, lists and states, content layout), each rule with the kit call that draws it.
+- `Ui.Button` (plain), `Ui.DangerButton` and `Ui.SmallButton` have a thin edge (Stroke2; the danger color for
+  DangerButton), so a secondary action reads as a button next to text. The primary keeps its fill and sheen.
+- `ListRow.Draw(..., figures, badge, badgeTone, height)`: up to two right-hand figures, each a mono value (with the
+  gil coin when `Gil`) over an optional caption (`RowFigure`); `height` for a shorter row inside a card.
+- `ActionFooter.Draw(id, label, secondary, ...)` and `Ui.ConfirmRow`: a footer with up to two plain secondaries above the primary;
+  a popup's closing row.
+- `Ui.IconChip` and `Ui.ChipDivider`: icon filters with a count, and the thin rule between groups.
+- `Toasts.PushUndo(title, body, undo)`: a done toast with an Undo link, for removals that can be taken back.
+
 ## v0.13.0 (2026-12-02)
 
 - `Ui.EmptyState(title, body, icon, action)`: a glyph in a soft accent circle, every line centered (the text wraps at

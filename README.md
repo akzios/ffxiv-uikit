@@ -4,6 +4,8 @@
 minimal look with one accent color, built on Dalamud's ImGui bindings. Namespace `Noetic.Prism`, DLL `Prism.dll`,
 next to `Noetic.Foresight` / `Foresight.dll` and `Noetic.Flux` / `Flux.dll`.
 
+Design rules (what to use where): [`DESIGN.md`](DESIGN.md).
+
 ## What's inside
 
 | File | What it gives you |

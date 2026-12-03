@@ -723,7 +723,8 @@ public static class Ui
     }
 
     // The standard button, ControlHeight tall. `primary` (accent fill) is for the one main action of a view or dialog;
-    // every other action is a plain Button, a link-like one a TextButton, a destructive one a DangerButton.
+    // every other action is a plain Button (frame fill and a thin Stroke2 edge), a link-like one a TextButton, a
+    // destructive one a DangerButton.
     public static bool Button(string label, bool primary = false, float width = 0f)
     {
         using var font = Fonts.PushStrong();
@@ -732,6 +733,9 @@ public static class Ui
         using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, primary ? AccentHover : FrameHover);
         using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, primary ? Accent : FrameActive);
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, primary ? AccentInk : Fg);
+        // a plain button carries a thin edge so it reads as a button next to text, never as a label
+        using var fb = ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, primary ? 0f : 1f);
+        using var c5 = ImRaii.PushColor(ImGuiCol.Border, Stroke2);
         var clicked = ImGui.Button(label, new(width, 0));
         if (primary)
         {
@@ -756,7 +760,7 @@ public static class Ui
         return ImGui.Button(label, new(width, 0));
     }
 
-    // A destructive action: same size as Button, tinted with the danger color.
+    // A destructive action: same size as Button, tinted with the danger color, with a danger edge.
     public static bool DangerButton(string label, float width = 0f)
     {
         using var font = Fonts.PushStrong();
@@ -765,6 +769,8 @@ public static class Ui
         using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, WithAlpha(Danger, 0.28f));
         using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, WithAlpha(Danger, 0.38f));
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, Danger);
+        using var fb = ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 1f);
+        using var c5 = ImRaii.PushColor(ImGuiCol.Border, WithAlpha(Danger, 0.45f));
         return ImGui.Button(label, new(width, 0));
     }
 
@@ -842,6 +848,8 @@ public static class Ui
         using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, FrameHover);
         using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, FrameActive);
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, AccentText);
+        using var fb = ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 1f);
+        using var c5 = ImRaii.PushColor(ImGuiCol.Border, Stroke2);
         using var font = Fonts.PushSmallStrong();
         return ImGui.Button(label);
     }

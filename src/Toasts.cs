@@ -40,6 +40,10 @@ public sealed class Toasts
         }
     }
 
+    // A removal that already happened, with Undo: "Stopped watching Phoenix Down" [Undo]. The pattern for anything
+    // the player can take back (a rule, a saved item, a dismissed suggestion) instead of asking first.
+    public void PushUndo(string title, string? body, Action undo) => Push(Tone.Safe, title, body, new ToastAction("Undo", undo));
+
     public void Push(Tone tone, string title, string? body = null, params ToastAction[] actions)
     {
         var e = new Entry(_next++, tone, title, body, actions, DateTime.UtcNow);

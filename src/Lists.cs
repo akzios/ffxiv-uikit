@@ -113,6 +113,120 @@ public static class ListRow
         return clicked;
     }
 
+    // The same row with up to two right-hand figures that each carry a caption under them ("1.2M" over "after tax",
+    // "high" over "2 h ago"), rightmost first in `figures`. A figure with a caption sits on the title line and its
+    // caption on the second line; one without is centered. `height` 0 is Height (56 px); a row inside a card may be
+    // shorter (44 px). The last item is the row, so ImGui.IsItemHovered() after the call is the row's hover (for a
+    // hover card). Returns true when clicked.
+    public static bool Draw(string id, bool selected, IconDrawer? icon, string title, string? sub, uint subColor,
+        System.Collections.Generic.IReadOnlyList<RowFigure> figures, string? badge = null, Tone badgeTone = Tone.Neutral, float height = 0f)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var h = height > 0 ? height : Height;
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        var hover = Motion.Follow(id + "##hover", hovered ? 1f : 0f);
+        if (selected)
+        {
+            RowLook.Selected(dl, p, p + new Vector2(w, h));
+        }
+        else if (hover > 0.01f)
+        {
+            RowLook.Hovered(dl, p, p + new Vector2(w, h), hover);
+        }
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+
+        var pad = S(Space.Md);
+        var x = p.X + pad;
+        if (icon is not null)
+        {
+            var size = h < S(50) ? S(28) : S(32);
+            icon(dl, new Vector2(x, p.Y + (h - size) * 0.5f), size);
+            x += size + pad;
+        }
+
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var hasSub = sub is { Length: > 0 };
+        var twoLines = hasSub || System.Linq.Enumerable.Any(figures, f => f.Caption is { Length: > 0 });
+        var top = p.Y + (h - bodyH - (twoLines ? smallH + S(2) : 0)) * 0.5f;
+        var subY = top + bodyH + S(2);
+        var mid = p.Y + (h - bodyH) * 0.5f;
+
+        var rightEdge = p.X + w - pad;
+        var maxCaption = w * 0.4f;
+        foreach (var f in figures)
+        {
+            float vw, cw = 0f;
+            using (Fonts.PushMono())
+            {
+                vw = f.Gil ? Gil.Width(f.Value) : ImGui.CalcTextSize(f.Value).X;
+            }
+            var caption = "";
+            if (f.Caption is { Length: > 0 })
+            {
+                using (Fonts.PushSmall())
+                {
+                    caption = Ui.Fit(f.Caption, maxCaption);
+                    cw = ImGui.CalcTextSize(caption).X;
+                }
+            }
+            var colW = MathF.Max(MathF.Max(vw, cw), f.Width > 0 ? S(f.Width) : 0f);
+            var vy = caption.Length > 0 ? top : mid;
+            using (Fonts.PushMono())
+            {
+                var color = f.Color == 0 ? Fg : f.Color;
+                if (f.Gil)
+                {
+                    Gil.DrawRight(dl, rightEdge, vy, f.Value, color);
+                }
+                else
+                {
+                    dl.AddText(new Vector2(rightEdge - vw, vy), Fade(color), f.Value);
+                }
+            }
+            if (caption.Length > 0)
+            {
+                using (Fonts.PushSmall())
+                {
+                    dl.AddText(new Vector2(rightEdge - cw, subY), Fade(f.CaptionColor == 0 ? Muted : f.CaptionColor), caption);
+                }
+            }
+            rightEdge -= colW + S(Space.Lg);
+        }
+
+        if (badge is { Length: > 0 })
+        {
+            float bw;
+            using (Fonts.PushSmallStrong())
+            {
+                bw = ImGui.CalcTextSize(badge).X + S(16);
+            }
+            var bh = Badge.HeightAt(true);
+            Badge.DrawAt(dl, new Vector2(rightEdge - bw, p.Y + (h - bh) * 0.5f), badge, badgeTone, roomy: true);
+            rightEdge -= bw + S(Space.Md);
+        }
+
+        var textW = MathF.Max(0, rightEdge - x);
+        dl.AddText(new Vector2(x, hasSub ? top : mid), Fade(Fg), Ui.Fit(title, textW));
+        if (hasSub)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, subY), Fade(subColor == 0 ? Muted : subColor), Ui.Fit(sub!, textW));
+            }
+        }
+        return clicked;
+    }
+
     // A rounded square tinted with a tone, with a Font Awesome glyph in the tone: the icon for rows that are not items.
     public static IconDrawer Glyph(FontAwesomeIcon glyph, Tone tone) => (dl, pos, size) =>
     {
@@ -552,3 +666,7 @@ public static class BarRow
         return clicked;
     }
 }
+
+// One right-hand column of a ListRow: a value in mono (with the gil coin when `Gil`) over an optional small caption.
+// `Width` (unscaled px, 0: fit) keeps a column the same width on every row. Color 0: Fg (value), Muted (caption).
+public readonly record struct RowFigure(string Value, string? Caption = null, uint Color = 0, uint CaptionColor = 0, bool Gil = false, float Width = 0f);
