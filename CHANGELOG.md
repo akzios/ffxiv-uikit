@@ -4,6 +4,12 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.13.0 (2026-12-02)
+
+- `Ui.EmptyState(title, body, icon, action)`: a glyph in a soft accent circle, every line centered (the text wraps at
+  420 px), and an optional button for what to do next; returns true when it is clicked. It fades in. The two-argument
+  form now centers every wrapped line too (before, the text could wrap into a narrow left-aligned column).
+
 ## v0.12.0 (2026-12-02)
 
 Additive: motion and gradients.

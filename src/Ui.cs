@@ -181,29 +181,91 @@ public static class Ui
 
     // ---------- states ----------
 
-    // A centered message for an empty, loading or failed view: a title and one line of explanation.
-    public static void EmptyState(string title, string body)
+    // A centered message for an empty, loading or failed view: a title and a short explanation.
+    public static void EmptyState(string title, string body) => EmptyState(title, body, null, null);
+
+    // The same with a glyph in a soft accent circle above the title, and an optional button under the text (what to do
+    // next: "Show every pull"). Every line is centered; the text wraps at 420 px. Returns true when the button is
+    // clicked. It fades in (Motion.Appear).
+    public static bool EmptyState(string title, string body, FontAwesomeIcon? icon, string? action)
     {
         var avail = ImGui.GetContentRegionAvail();
-        float w;
+        var x0 = ImGui.GetCursorPosX();
+        var maxW = MathF.Min(avail.X * 0.85f, S(420));
+        var lines = WrapLines(body, maxW);
+        float titleH, lineH;
         using (Fonts.PushHeading())
         {
-            w = ImGui.CalcTextSize(title).X;
+            titleH = ImGui.GetTextLineHeight();
         }
-        var bodyW = MathF.Min(ImGui.CalcTextSize(body).X, avail.X * 0.8f);
-        var top = ImGui.GetCursorPosY() + MathF.Max(S(24), avail.Y * 0.3f);
-        ImGui.SetCursorPosY(top);
+        lineH = ImGui.GetTextLineHeight() + S(2);
+        var iconD = icon != null ? S(48) : 0f;
+        var total = (icon != null ? iconD + S(Space.Md) : 0f) + titleH + S(Space.Sm) + lines.Count * lineH + (action != null ? S(Space.Lg) + ControlHeight : 0f);
+        var appear = Motion.Appear("##empty-state", 0f, Motion.Enter);
+        using var alpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * MathF.Max(0.01f, appear));
+        var y = ImGui.GetCursorPosY() + MathF.Max(S(24), (avail.Y - total) * 0.42f) + (1f - appear) * S(Motion.EnterOffset);
+        var dl = ImGui.GetWindowDrawList();
+        var wx = ImGui.GetWindowPos().X - ImGui.GetScrollX();
+        var wy = ImGui.GetWindowPos().Y - ImGui.GetScrollY();
+
+        if (icon is { } glyph)
+        {
+            var c = new Vector2(wx + x0 + avail.X * 0.5f, wy + y + iconD * 0.5f);
+            dl.AddCircleFilled(c, iconD * 0.5f, Fade(WithAlpha(Accent, 0.14f)));
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                var g = glyph.ToIconString();
+                var gs = ImGui.CalcTextSize(g);
+                dl.AddText(c - gs * 0.5f, Fade(AccentText), g);
+            }
+            y += iconD + S(Space.Md);
+        }
         using (Fonts.PushHeading())
         {
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (avail.X - w) * 0.5f));
+            var tw = ImGui.CalcTextSize(title).X;
+            ImGui.SetCursorPos(new Vector2(x0 + MathF.Max(0, (avail.X - tw) * 0.5f), y));
             Text(title, Fg);
         }
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (avail.X - bodyW) * 0.5f));
-        using (ImRaii.TextWrapPos(ImGui.GetCursorPosX() + bodyW))
-        using (ImRaii.PushColor(ImGuiCol.Text, Muted))
+        y += titleH + S(Space.Sm);
+        foreach (var line in lines)
         {
-            ImGui.TextUnformatted(body);
+            var lw = ImGui.CalcTextSize(line).X;
+            ImGui.SetCursorPos(new Vector2(x0 + MathF.Max(0, (avail.X - lw) * 0.5f), y));
+            Text(line, Muted);
+            y += lineH;
         }
+        if (action == null)
+        {
+            return false;
+        }
+        y += S(Space.Lg) - S(2);
+        ImGui.SetCursorPos(new Vector2(x0 + MathF.Max(0, (avail.X - ButtonWidth(action)) * 0.5f), y));
+        return Button(action);
+    }
+
+    // `text` broken into lines no wider than `width` (in the current font), at spaces.
+    private static List<string> WrapLines(string text, float width)
+    {
+        List<string> lines = [];
+        var line = "";
+        foreach (var word in text.Split(' '))
+        {
+            var next = line.Length == 0 ? word : $"{line} {word}";
+            if (line.Length > 0 && ImGui.CalcTextSize(next).X > width)
+            {
+                lines.Add(line);
+                line = word;
+            }
+            else
+            {
+                line = next;
+            }
+        }
+        if (line.Length > 0)
+        {
+            lines.Add(line);
+        }
+        return lines;
     }
 
     // ---------- loading ----------
