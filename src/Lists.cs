@@ -19,6 +19,9 @@ public static class RowLook
     }
 
     public static void Hovered(ImDrawListPtr dl, Vector2 min, Vector2 max) => dl.AddRectFilled(min, max, Fade(HoverFill), S(8));
+
+    // The hover fill at `amount` (0..1): fades in and out with Motion.Follow.
+    public static void Hovered(ImDrawListPtr dl, Vector2 min, Vector2 max, float amount) => dl.AddRectFilled(min, max, Fade(WithAlpha(HoverFill, amount)), S(8));
 }
 
 // One row of a list on the left of a page (places, actions, retainers, plans, ideas): an icon, a title over one muted
@@ -38,13 +41,14 @@ public static class ListRow
         var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
         var hovered = ImGui.IsItemHovered();
         var dl = ImGui.GetWindowDrawList();
+        var hover = Motion.Follow(id + "##hover", hovered ? 1f : 0f);
         if (selected)
         {
             RowLook.Selected(dl, p, p + new Vector2(w, h));
         }
-        else if (hovered)
+        else if (hover > 0.01f)
         {
-            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+            RowLook.Hovered(dl, p, p + new Vector2(w, h), hover);
         }
         if (hovered)
         {

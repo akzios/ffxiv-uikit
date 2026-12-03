@@ -30,9 +30,23 @@ public static class Card
     private static float _rowTop;
     private static float _rowH;
 
+    private static int _frame = -1;
+    private static int _index;
+
     // Opens a card of `size` (0 on an axis = fill the available space). Always dispose the result, visible or not.
-    public static Scope Begin(string id, Vector2 size, bool scroll = false)
+    // The card fades in and its content rises into place when it comes into view (Motion.Appear; the cards drawn in
+    // one frame follow each other by Motion.StaggerCards), and its top edge is lit with the accent. `glow` adds a soft
+    // accent glow from the top-left corner: for the one hero card of a page.
+    public static Scope Begin(string id, Vector2 size, bool scroll = false, bool glow = false)
     {
+        var frame = ImGui.GetFrameCount();
+        if (frame != _frame)
+        {
+            _frame = frame;
+            _index = 0;
+        }
+        var appear = Motion.Appear(id + "##enter", MathF.Min(_index++, 5) * Motion.StaggerCards);
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (0.001f + 0.999f * appear));
         ImGui.PushStyleColor(ImGuiCol.ChildBg, Frame);
         ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, S(Radius));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(S(Space.CardX), S(Space.CardY)));
@@ -40,7 +54,22 @@ public static class Card
         var visible = ImGui.BeginChild(id, size, false, flags);
         ImGui.PopStyleVar(2);
         ImGui.PopStyleColor();
-        return new Scope(visible);
+        if (visible)
+        {
+            var dl = ImGui.GetWindowDrawList();
+            var min = ImGui.GetWindowPos();
+            var max = min + ImGui.GetWindowSize();
+            if (glow)
+            {
+                Gradient.CornerGlow(dl, min, max, Fade(WithAlpha(Accent, 0.20f)), S(Radius));
+            }
+            Gradient.EdgeLine(dl, min.X + S(Radius), max.X - S(Radius), min.Y, Fade(WithAlpha(AccentText, 0.35f)));
+            if (appear < 1f)
+            {
+                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (1f - appear) * S(Motion.EnterOffset));
+            }
+        }
+        return new Scope(visible, true);
     }
 
     // The title row: the title in the Heading font and an optional muted caption on its baseline. With an action
@@ -94,13 +123,20 @@ public static class Card
         ImGui.Dummy(new Vector2(0, _rowH + S(Space.Md) - ImGui.GetStyle().ItemSpacing.Y));
     }
 
-    public readonly struct Scope(bool visible) : IDisposable
+    public readonly struct Scope(bool visible, bool popAlpha = false) : IDisposable
     {
         public bool Visible { get; } = visible;
 
         public static implicit operator bool(Scope s) => s.Visible;
 
-        public void Dispose() => ImGui.EndChild();
+        public void Dispose()
+        {
+            ImGui.EndChild();
+            if (popAlpha)
+            {
+                ImGui.PopStyleVar();
+            }
+        }
     }
 }
 

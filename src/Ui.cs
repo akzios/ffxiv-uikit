@@ -670,7 +670,12 @@ public static class Ui
         using var c2 = ImRaii.PushColor(ImGuiCol.ButtonHovered, primary ? AccentHover : FrameHover);
         using var c3 = ImRaii.PushColor(ImGuiCol.ButtonActive, primary ? Accent : FrameActive);
         using var c4 = ImRaii.PushColor(ImGuiCol.Text, primary ? AccentInk : Fg);
-        return ImGui.Button(label, new(width, 0));
+        var clicked = ImGui.Button(label, new(width, 0));
+        if (primary)
+        {
+            Gradient.Sheen(ImGui.GetWindowDrawList(), ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), ImGui.GetStyle().FrameRounding);
+        }
+        return clicked;
     }
 
     // A button that names what the player must do first ("Go to a summoning bell") in place of an action that cannot

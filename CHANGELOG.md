@@ -4,6 +4,22 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.12.0 (2026-12-02)
+
+Additive: motion and gradients.
+
+- `Motion`: `Appear(id, delay, duration)` (0..1, eased, once each time an id comes into view; an id not drawn for
+  half a second starts over), `Count(id, value)` (headline numbers counting up), `Follow(id, target)` (hover and
+  selection), `Pulse()` (something live). Tokens `Fast` 160 ms, `Enter` 360 ms, `Fill` 600 ms, `CountUp` 900 ms,
+  `StaggerCards` 60 ms, `StaggerBars` 28 ms. `Motion.Enabled = false` (the host's "Reduce motion") puts everything at
+  its end state. `Ease.OutCubic`, `Ease.InOutCubic`.
+- `Gradient`: `Vertical`, `Horizontal`, `FadeDown`, `CornerGlow`, `EdgeLine`, `Sheen`. Each fades a color to itself at
+  zero alpha, so fades never darken through black.
+- `Card.Begin` cards fade in and their content rises into place when they appear (cards drawn in one frame follow
+  each other by 60 ms), and their top edge is lit with the accent. New `glow: true` for a page's hero card.
+- `Ui.Button(primary: true)` (and so `ActionFooter`) has a light sheen toward its right end.
+- `ListRow` hover fades in and out; `RowLook.Hovered(dl, min, max, amount)`.
+
 ## v0.11.0 (2026-12-02)
 
 Breaking: the kit is now **Prism**, one product under the Noetic umbrella like Foresight and Flux.
