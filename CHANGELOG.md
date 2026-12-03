@@ -4,12 +4,16 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
-- `ActionFooter.Running(..., next, runNext)` returns `RunClick` (Stop, RunNext, RemoveNext): a "Next: ..." line with an
-  x, and "Run next" beside Stop; `RunningHeightWith(next)` / `RunningTop(next)`.
+## v0.15.0 (2026-12-03)
 
-- `ActionFooter.Running(id, name, step, steps, stepText, yourTurn)` (with `RunningHeight` / `RunningTop`): the footer while
-  a job runs, the same on every panel: name and "3 of 5", the step (warning-tinted on the player's turn), a bar, Stop. `pin: false` draws it where
-  the cursor is (above a run's item list).
+Additive: the footer while a job runs, and its queue.
+
+- `ActionFooter.Running(id, name, step, steps, stepText, yourTurn, pin)` (with `RunningHeight` / `RunningTop`): the
+  footer while a job runs, the same on every panel: a tone dot, the name and "3 of 5", the step (warning-tinted on the
+  player's turn), a bar, Stop. `pin: false` draws it where the cursor is (above a run's item list).
+- `ActionFooter.Running(..., next, runNext)` returns `RunClick` (Stop, RunNext, RemoveNext): a "Next: ..." line with an
+  x to drop it, and "Run next" beside Stop; `RunningHeightWith(next)` / `RunningTop(next)`.
+- `DESIGN.md` §5b "Running a job": one strip on every panel, results as toasts, the queue, and stuck jobs.
 
 ## v0.14.0 (2026-12-03)
 
