@@ -4,8 +4,9 @@ using static Noetic.Prism.Theme;
 
 namespace Noetic.Prism;
 
-// The foot of a detail panel: what the one action needs (a dot in its tone and one short line, e.g. "Needs: you at a
-// summoning bell"), then the panel's single primary button, full width. Pinned to the bottom of the current child
+// The foot of a detail panel: optionally up to two secondary actions as plain buttons in one row, then what the one
+// action needs (a dot in its tone and one short line, e.g. "Needs: you at a summoning bell"), then the panel's single
+// primary button, full width. Pinned to the bottom of the current child
 // window; content above should stop at ActionFooter.Top().
 public static class ActionFooter
 {
@@ -57,6 +58,45 @@ public static class ActionFooter
             }
         }
         return clicked && enabled;
+    }
+
+    // Height and top with `secondary` plain buttons (at most two) in one row above the needs line and the primary.
+    public static float Height(bool needs, int secondary) => Height(needs) + (secondary > 0 ? Ui.ControlHeight + S(Space.Sm) : 0);
+
+    public static float Top(bool needs, int secondary) => ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - Height(needs, secondary);
+
+    // The footer with up to two secondary actions as plain buttons, sharing one row above the primary (a panel's other
+    // actions: "Stop watching", "Snooze 7 days"). Returns 0 when the primary was clicked, 1 or 2 for a secondary button,
+    // -1 when nothing was.
+    public static int Draw(string id, string label, System.Collections.Generic.IReadOnlyList<string> secondary, bool enabled = true,
+        string? needs = null, Tone needsTone = Tone.Warn, string? why = null)
+    {
+        var n = System.Math.Min(secondary.Count, 2);
+        var hasNeeds = needs is { Length: > 0 };
+        var result = -1;
+        if (n > 0)
+        {
+            var top = Top(hasNeeds, n);
+            if (ImGui.GetCursorPosY() < top)
+            {
+                ImGui.SetCursorPosY(top);
+            }
+            var gap = S(Space.Sm);
+            var bw = (ImGui.GetContentRegionAvail().X - gap * (n - 1)) / n;
+            for (var i = 0; i < n; i++)
+            {
+                if (i > 0)
+                {
+                    ImGui.SameLine(0, gap);
+                }
+                if (Ui.Button(secondary[i] + id + "-" + i, width: bw))
+                {
+                    result = i + 1;
+                }
+            }
+            ImGui.Dummy(new Vector2(0, S(Space.Sm) - ImGui.GetStyle().ItemSpacing.Y));
+        }
+        return Draw(id, label, enabled, needs, needsTone, why) ? 0 : result;
     }
 
     private static System.IDisposable ImRaii_Disabled(bool disabled) => Dalamud.Interface.Utility.Raii.ImRaii.Disabled(disabled);
