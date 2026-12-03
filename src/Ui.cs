@@ -1299,6 +1299,57 @@ public static class Ui
         return clicked;
     }
 
+    // A filter chip made of an icon and a short mono count, ControlHeight tall, in a run of filters (roles, kinds): the
+    // icon is drawn by `icon` in a 20 px square; `on` tints it like ToggleChip; `tooltip` names it on hover (an icon
+    // needs its name). A chip whose count is "0" is dimmed. Returns true when clicked (the caller flips its state).
+    public static bool IconChip(string id, IconDrawer icon, string count, bool on, string tooltip)
+    {
+        var iconSize = S(20);
+        float tw;
+        using (Fonts.PushMono())
+        {
+            tw = ImGui.CalcTextSize(count).X;
+        }
+        var size = new Vector2(S(6) + iconSize + S(5) + tw + S(8), ControlHeight);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            using (Fonts.PushBody())
+            {
+                ImGui.SetTooltip(tooltip);
+            }
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var r = S(8);
+        dl.AddRectFilled(p, p + size, Fade(on ? FrameActive : hovered ? FrameHover : Frame), r);
+        dl.AddRect(p, p + size, Fade(on ? WithAlpha(AccentText, 0.5f) : Theme.Rgb(0xffffff, 0.06f)), r);
+        var dim = count == "0";
+        var ip = new Vector2(p.X + S(6), p.Y + (size.Y - iconSize) * 0.5f);
+        icon(dl, ip, iconSize);
+        if (dim)
+        {
+            dl.AddRectFilled(ip, ip + new Vector2(iconSize, iconSize), Fade(WithAlpha(Frame, 0.6f)), S(4));
+        }
+        using (Fonts.PushMono())
+        {
+            dl.AddText(new Vector2(ip.X + iconSize + S(5), p.Y + (size.Y - ImGui.GetTextLineHeight()) * 0.5f),
+                Fade(dim ? Faint : on ? Fg : Theme.Rgb(0xc4ccd6)), count);
+        }
+        return clicked;
+    }
+
+    // A thin vertical rule between groups of chips in a toolbar (the role filter's combat / crafters / gatherers).
+    public static void ChipDivider()
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var h = S(20);
+        ImGui.Dummy(new Vector2(S(1), ControlHeight));
+        ImGui.GetWindowDrawList().AddLine(new Vector2(p.X, p.Y + (ControlHeight - h) * 0.5f), new Vector2(p.X, p.Y + (ControlHeight + h) * 0.5f), Fade(Stroke));
+    }
+
     // Closes a dropdown opened by BeginDropdown (only when it returned true).
     public static void EndDropdown() => ImGui.EndCombo();
 
