@@ -4,6 +4,10 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.14.0 (2026-12-03)
+
+Additive except one look change: plain, danger and small buttons now draw a thin edge.
+
 - `DESIGN.md`: the kit's design language (button kinds, where actions live, filters and toolbars, removing and
   destroying, words, lists and states, content layout), each rule with the kit call that draws it.
 - `Ui.Button` (plain), `Ui.DangerButton` and `Ui.SmallButton` have a thin edge (Stroke2; the danger color for

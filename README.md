@@ -24,11 +24,11 @@ Design rules (what to use where): [`DESIGN.md`](DESIGN.md).
 | `src/AppBar.cs` | The app bar that replaces a title bar: `AppBar.Begin` / `End`, `Brand` (lines up with the rail; mark only when the rail is closed), `Search` (one large borderless field with an accent ring while typing), `Ghost` buttons (dot, round avatar, mono figures, chevron) and `Status` (a tone dot, a label and an optional Stop; returns `StatusClick`). |
 | `src/Rail.cs` | The left navigation rail: `Rail.Begin` / `End`, `Group` (label, or a thin divider when closed), `Item` (icon, name, count badge; closed: icon only, name in a tooltip, badge as a dot) and `Handle` (the round chevron on the rail's edge that opens and closes it). `Rail.Width(collapsed)`. |
 | `src/Figures.cs` | `PageHead.Draw(title, subtitle, figures)`: the page header with up to four `Figure` tiles (label, mono value, gil coin, a caption that says how fresh or how sure; `Text: true` for a word value). `PageHead.Tile` alone. |
-| `src/Lists.cs` | `ListRow.Draw` (icon, title over a muted line, up to two right-aligned figures and an optional status badge; `ListRow.Glyph`, `ListRow.Tag` and `ListRow.Avatar` icons), `SectionList.Draw` (two-line sections, for Settings), `Disclosure.Draw` (a collapsible group header), `PanelHead.Draw` (the top of a detail panel), `Strip.Draw` (a tinted strip that links elsewhere), `Facts` (labelled rows in a panel), `BarRow` (a selectable ranking row: name, bar, value, note) and `RowLook` (the shared hover and selected look). |
-| `src/ActionFooter.cs` | The foot of a detail panel: a "Needs: ..." line with a tone dot, then the panel's one primary button, full width and pinned to the bottom. Disabled, it says why on hover. |
+| `src/Lists.cs` | `ListRow.Draw` (icon, title over a muted line, up to two right-aligned figures, each optionally a `RowFigure` with a caption under it, and an optional status badge; `ListRow.Glyph`, `ListRow.Tag` and `ListRow.Avatar` icons), `SectionList.Draw` (two-line sections, for Settings), `Disclosure.Draw` (a collapsible group header), `PanelHead.Draw` (the top of a detail panel), `Strip.Draw` (a tinted strip that links elsewhere), `Facts` (labelled rows in a panel), `BarRow` (a selectable ranking row: name, bar, value, note) and `RowLook` (the shared hover and selected look). |
+| `src/ActionFooter.cs` | The foot of a detail panel: up to two plain secondary buttons in one row, a "Needs: ..." line with a tone dot, then the panel's one primary button (or a plain one with `plain: true`), full width and pinned to the bottom. Disabled, it says why on hover. |
 | `src/Progress.cs` | `Progress.Bar` (thin rounded bar), `Progress.Reach` (how far something got: a bar with a best/target tick and labels under it), `Scrubber` (a seek bar with marks for playback) and `Progress.Step` (done, current, next, skipped, failed). |
 | `src/Activity.cs` | `Activity.Draw` (a running job: name, elapsed, bar, steps, Stop, recent results) and `DrawIdle`; `FloatingBar.Draw` (the small bar left on screen while the main window steps aside: tone icon, title, detail, progress, buttons). |
-| `src/Toasts.cs` | `Toasts`: messages in a window's bottom-right corner, newest on top, three at most; done and info fade after 6 s, warnings after 10 s, problems stay. `Push(tone, title, body, actions)`, `Draw()` at the end of the window, `History` (last 20). |
+| `src/Toasts.cs` | `Toasts`: messages in a window's bottom-right corner, newest on top, three at most; done and info fade after 6 s, warnings after 10 s, problems stay. `Push(tone, title, body, actions)`, `PushUndo(title, body, undo)`, `Draw()` at the end of the window, `History` (last 20). |
 | `src/Kit.cs` | `Kit.Init(pluginInterface, textures)`: call once at plugin start. `textures` (an `ITextureProvider`) is optional; it enables game icons such as the gil coin. |
 | `fonts/` | The typefaces and their SIL Open Font License files. |
 
@@ -79,6 +79,10 @@ In CI, check out submodules (`actions/checkout` with `submodules: true`).
 - `Ui.BeginDropdown(id, preview, width, minSize, maxSize, strong, flags)` / `Ui.EndDropdown()`: a ControlHeight combo
   whose popup you fill yourself, with `Ui.MenuRow(id, icon, label, count, current)` (a menu entry with a count) and
   `Ui.MenuRow(id, icon, label, ref value)` (a toggle entry with a check mark).
+- `Ui.ConfirmRow(id, confirm, cancel, danger, enabled, why)`: a popup's or callout's closing row, right-aligned: the
+  cancel as text, then the confirm (accent, or danger when it destroys something). Returns 1, -1 or 0.
+- `Ui.IconChip(id, icon, count, on, tooltip)` and `Ui.ChipDivider()`: a filter chip with an icon and a count (named on
+  hover) in a run of filters, and the thin rule between groups of them.
 - `Ui.Divider(above, below, width)`: a Stroke line between groups, with Space gaps around it.
 - `Ui.DrawTextRight(dl, right, y, text, color)`: right-aligned text in custom-drawn rows.
 - `Badge.DrawAt(dl, pos, text, tone, limit, roomy)` and `Badge.HeightAt(roomy)`: a badge drawn with the draw list inside
