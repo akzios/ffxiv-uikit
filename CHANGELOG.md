@@ -13,6 +13,8 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 - `ActionFooter.Draw(id, label, secondary, ...)` and `Ui.ConfirmRow`: a footer with up to two plain secondaries above the primary;
   a popup's closing row.
 - `Ui.IconChip` and `Ui.ChipDivider`: icon filters with a count, and the thin rule between groups.
+- `ActionFooter.Draw(..., plain: true)`: the footer's button as a plain one, for an action that only opens a
+  question (the destructive confirm is asked in Danger there).
 - `Toasts.PushUndo(title, body, undo)`: a done toast with an Undo link, for removals that can be taken back.
 
 ## v0.13.0 (2026-12-02)

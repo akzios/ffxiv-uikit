@@ -23,8 +23,10 @@ public static class ActionFooter
     // The y (window-relative) where the footer starts, for laying out the content above it.
     public static float Top(bool needs) => ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - Height(needs);
 
-    // Draws the footer. `enabled` false greys the button and shows `why` on hover. Returns true when clicked.
-    public static bool Draw(string id, string label, bool enabled = true, string? needs = null, Tone needsTone = Tone.Warn, string? why = null)
+    // Draws the footer. `enabled` false greys the button and shows `why` on hover. `plain`: the button is a plain one,
+    // for an action that only opens a question (a destructive one is asked in Danger there). Returns true when clicked.
+    public static bool Draw(string id, string label, bool enabled = true, string? needs = null, Tone needsTone = Tone.Warn, string? why = null,
+        bool plain = false)
     {
         var hasNeeds = needs is { Length: > 0 };
         var top = Top(hasNeeds);
@@ -48,7 +50,7 @@ public static class ActionFooter
         bool clicked;
         using (ImRaii_Disabled(!enabled))
         {
-            clicked = Ui.Button(label + id, primary: true, width: w);
+            clicked = Ui.Button(label + id, primary: !plain, width: w);
         }
         if (!enabled && why is { Length: > 0 } && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
         {
@@ -69,7 +71,7 @@ public static class ActionFooter
     // actions: "Stop watching", "Snooze 7 days"). Returns 0 when the primary was clicked, 1 or 2 for a secondary button,
     // -1 when nothing was.
     public static int Draw(string id, string label, System.Collections.Generic.IReadOnlyList<string> secondary, bool enabled = true,
-        string? needs = null, Tone needsTone = Tone.Warn, string? why = null)
+        string? needs = null, Tone needsTone = Tone.Warn, string? why = null, bool plain = false)
     {
         var n = System.Math.Min(secondary.Count, 2);
         var hasNeeds = needs is { Length: > 0 };
@@ -96,7 +98,7 @@ public static class ActionFooter
             }
             ImGui.Dummy(new Vector2(0, S(Space.Sm) - ImGui.GetStyle().ItemSpacing.Y));
         }
-        return Draw(id, label, enabled, needs, needsTone, why) ? 0 : result;
+        return Draw(id, label, enabled, needs, needsTone, why, plain) ? 0 : result;
     }
 
     private static System.IDisposable ImRaii_Disabled(bool disabled) => Dalamud.Interface.Utility.Raii.ImRaii.Disabled(disabled);
