@@ -67,6 +67,19 @@ second row rather than clipping. Never show an on/off state as text inside a pil
 
 No "Are you sure?", no two-click buttons.
 
+## 5b. Running a job
+
+One way to show work in progress, on every panel:
+
+- **While a job runs** the panel's footer becomes the run strip (`ActionFooter.Running`): a tone dot, the job's name
+  and "3 of 5", the current step (warning-tinted when it is the player's turn), a thin bar, then Stop (Danger). Only
+  one job runs at a time, so a panel shows the strip for whichever job is running, not its own buttons.
+- **A run with an item list** (reprice, list for sale) draws the strip above its list (`pin: false`), and keeps the
+  list with each item's outcome when it ends.
+- **When it ends** the footer comes back and the result is a toast (Done, or Danger "stopped at step N of M"). No result
+  line on the page; recent results stay in the activity panel.
+- **Ready** is said once, in the app's status ("Ready"); a footer that cannot run says what it needs.
+
 ## 6. Words
 
 One label per action, everywhere. Buttons say what happens ("Sell 3 through Culina"), not "OK" or "Submit".

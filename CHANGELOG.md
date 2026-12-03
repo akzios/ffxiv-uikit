@@ -4,6 +4,10 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+- `ActionFooter.Running(id, name, step, steps, stepText, yourTurn)` (with `RunningHeight` / `RunningTop`): the footer while
+  a job runs, the same on every panel: name and "3 of 5", the step (warning-tinted on the player's turn), a bar, Stop. `pin: false` draws it where
+  the cursor is (above a run's item list).
+
 ## v0.14.0 (2026-12-03)
 
 Additive except one look change: plain, danger and small buttons now draw a thin edge.

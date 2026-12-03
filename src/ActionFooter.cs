@@ -101,5 +101,77 @@ public static class ActionFooter
         return Draw(id, label, enabled, needs, needsTone, why, plain) ? 0 : result;
     }
 
+    // ---------- while a job runs ----------
+
+    // Height of the run strip: name line, step line, bar, Stop.
+    public static float RunningHeight
+    {
+        get
+        {
+            float small;
+            using (Fonts.PushSmall())
+            {
+                small = ImGui.GetTextLineHeight();
+            }
+            using (Fonts.PushStrong())
+            {
+                return ImGui.GetTextLineHeight() + S(Space.Xs) + small + S(Space.Sm) + S(4) + S(Space.Sm) + Ui.ControlHeight;
+            }
+        }
+    }
+
+    public static float RunningTop() => ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - RunningHeight;
+
+    // The footer while a job runs, in place of its buttons (the same on every panel): a tone dot, the job's name and
+    // "3 of 5" on one line, the current step under it (warning-tinted when it waits for the player), a thin bar, then
+    // Stop (danger), full width. Pinned to the bottom like Draw, or drawn where the cursor is with `pin` false (above a
+    // run's item list). `steps` 0: no count and no bar fill. Returns true when Stop is clicked.
+    public static bool Running(string id, string name, int step, int steps, string? stepText, bool yourTurn = false, bool pin = true)
+    {
+        var top = RunningTop();
+        if (pin && ImGui.GetCursorPosY() < top)
+        {
+            ImGui.SetCursorPosY(top);
+        }
+        var w = ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        var tone = yourTurn ? Warn : Accent;
+        var count = steps > 0 ? $"{System.Math.Clamp(step, 1, steps)} of {steps}" : "";
+        float nameH;
+        using (Fonts.PushStrong())
+        {
+            nameH = ImGui.GetTextLineHeight();
+            float countW;
+            using (Fonts.PushMono())
+            {
+                countW = count.Length == 0 ? 0f : ImGui.CalcTextSize(count).X;
+                if (count.Length > 0)
+                {
+                    dl.AddText(new Vector2(p.X + w - countW, p.Y + (nameH - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), count);
+                }
+            }
+            dl.AddCircleFilled(new Vector2(p.X + S(4), p.Y + nameH * 0.5f), S(4), Fade(tone));
+            dl.AddText(new Vector2(p.X + S(14), p.Y), Fade(Fg), Ui.Fit(name, w - S(14) - countW - S(Space.Sm)));
+        }
+        var y = p.Y + nameH + S(Space.Xs);
+        float smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+            dl.AddText(new Vector2(p.X, y), Fade(yourTurn ? Warn : Muted), Ui.Fit(stepText ?? "", w));
+        }
+        y += smallH + S(Space.Sm);
+        var fill = steps > 0 ? System.Math.Clamp((step - 1) / (float)steps, 0f, 1f) : 0f;
+        dl.AddRectFilled(new Vector2(p.X, y), new Vector2(p.X + w, y + S(4)), Fade(Inset), S(2));
+        if (fill > 0)
+        {
+            dl.AddRectFilled(new Vector2(p.X, y), new Vector2(p.X + w * fill, y + S(4)), Fade(tone), S(2));
+        }
+        y += S(4) + S(Space.Sm);
+        ImGui.SetCursorScreenPos(new Vector2(p.X, y));
+        return Ui.DangerButton("Stop" + id, w);
+    }
+
     private static System.IDisposable ImRaii_Disabled(bool disabled) => Dalamud.Interface.Utility.Raii.ImRaii.Disabled(disabled);
 }
