@@ -775,6 +775,36 @@ public static class Ui
         return ImGui.CalcTextSize(label).X + 2 * S(14);
     }
 
+    // A popup's or callout's closing row, right-aligned in the available width: the cancel as a TextButton, then the
+    // confirm (accent, or the danger color when it destroys something; its label says what happens). While `enabled`
+    // is false the confirm is greyed and `why` shows on hover. Returns 1 for the confirm, -1 for the cancel, 0 otherwise.
+    public static int ConfirmRow(string id, string confirm, string cancel = "Cancel", bool danger = false, bool enabled = true, string? why = null)
+    {
+        var gap = S(Space.Lg);
+        var confirmW = ButtonWidth(confirm);
+        var cancelW = ImGui.CalcTextSize(cancel).X;
+        var x = ImGui.GetCursorPosX() + MathF.Max(0f, ImGui.GetContentRegionAvail().X - confirmW - gap - cancelW);
+        ImGui.SetCursorPosX(x);
+        var result = 0;
+        if (TextButton(id + "-cancel", cancel))
+        {
+            result = -1;
+        }
+        ImGui.SameLine(0, gap);
+        using (Dalamud.Interface.Utility.Raii.ImRaii.Disabled(!enabled))
+        {
+            if ((danger ? DangerButton(confirm + id + "-confirm") : Button(confirm + id + "-confirm", primary: true)) && enabled)
+            {
+                result = 1;
+            }
+        }
+        if (!enabled && why is { Length: > 0 } && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        {
+            ImGui.SetTooltip(why);
+        }
+        return result;
+    }
+
     // Plain muted text that acts as a button (e.g. "Clear" beside filter pills): Fg on hover, ControlHeight tall.
     public static bool TextButton(string id, string label)
     {
