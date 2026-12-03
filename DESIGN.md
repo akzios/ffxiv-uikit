@@ -79,6 +79,10 @@ One way to show work in progress, on every panel:
 - **When it ends** the footer comes back and the result is a toast (Done, or Danger "stopped at step N of M"). No result
   line on the page; recent results stay in the activity panel.
 - **Ready** is said once, in the app's status ("Ready"); a footer that cannot run says what it needs.
+- **Queue**: while a job runs, a panel may offer "Run next: <its action>" beside Stop; the strip shows "Next: ..." with
+  an x to drop it (`ActionFooter.Running(..., next, runNext)` returns a `RunClick`). Stop empties the queue.
+- **Stuck**: a step past its time limit stops the job; the app then closes what the job opened, unless the game is
+  asking the player a question (or the player pressed Stop).
 
 ## 6. Words
 

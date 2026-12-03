@@ -8,6 +8,15 @@ namespace Noetic.Prism;
 // action needs (a dot in its tone and one short line, e.g. "Needs: you at a summoning bell"), then the panel's single
 // primary button, full width. Pinned to the bottom of the current child
 // window; content above should stop at ActionFooter.Top().
+// What the run strip's controls did.
+public enum RunClick
+{
+    None,
+    Stop,
+    RunNext,    // queue the panel's own action
+    RemoveNext, // drop the first queued action
+}
+
 public static class ActionFooter
 {
     public static float Height(bool needs)
@@ -104,31 +113,39 @@ public static class ActionFooter
     // ---------- while a job runs ----------
 
     // Height of the run strip: name line, step line, bar, Stop.
-    public static float RunningHeight
+    public static float RunningHeight => RunningHeightWith(false);
+
+    // With the "Next: ..." line (something waits in the queue).
+    public static float RunningHeightWith(bool next)
     {
-        get
+        float small;
+        using (Fonts.PushSmall())
         {
-            float small;
-            using (Fonts.PushSmall())
-            {
-                small = ImGui.GetTextLineHeight();
-            }
-            using (Fonts.PushStrong())
-            {
-                return ImGui.GetTextLineHeight() + S(Space.Xs) + small + S(Space.Sm) + S(4) + S(Space.Sm) + Ui.ControlHeight;
-            }
+            small = ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushStrong())
+        {
+            return ImGui.GetTextLineHeight() + S(Space.Xs) + small + S(Space.Sm) + S(4) + S(Space.Sm) + Ui.ControlHeight
+                   + (next ? small + S(Space.Sm) : 0f);
         }
     }
 
-    public static float RunningTop() => ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - RunningHeight;
+    public static float RunningTop() => RunningTop(false);
+
+    public static float RunningTop(bool next) => ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - RunningHeightWith(next);
 
     // The footer while a job runs, in place of its buttons (the same on every panel): a tone dot, the job's name and
     // "3 of 5" on one line, the current step under it (warning-tinted when it waits for the player), a thin bar, then
     // Stop (danger), full width. Pinned to the bottom like Draw, or drawn where the cursor is with `pin` false (above a
     // run's item list). `steps` 0: no count and no bar fill. Returns true when Stop is clicked.
     public static bool Running(string id, string name, int step, int steps, string? stepText, bool yourTurn = false, bool pin = true)
+        => Running(id, name, step, steps, stepText, yourTurn, null, null, pin) == RunClick.Stop;
+
+    // The run strip with a queue: `next` ("Next: Equip #3 · then 1 more") shows on its own line with an x to drop it,
+    // and `runNext` ("Run next: Equip this set") adds a plain button beside Stop that queues the panel's own action.
+    public static RunClick Running(string id, string name, int step, int steps, string? stepText, bool yourTurn, string? next, string? runNext, bool pin = true)
     {
-        var top = RunningTop();
+        var top = RunningTop(next is { Length: > 0 });
         if (pin && ImGui.GetCursorPosY() < top)
         {
             ImGui.SetCursorPosY(top);
@@ -169,8 +186,41 @@ public static class ActionFooter
             dl.AddRectFilled(new Vector2(p.X, y), new Vector2(p.X + w * fill, y + S(4)), Fade(tone), S(2));
         }
         y += S(4) + S(Space.Sm);
+        var click = RunClick.None;
+        if (next is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                var xW = ImGui.CalcTextSize("×").X;
+                dl.AddText(new Vector2(p.X, y), Fade(Muted), Ui.Fit(next, w - xW - S(Space.Sm)));
+                ImGui.SetCursorScreenPos(new Vector2(p.X + w - xW, y));
+                if (Ui.TextButton(id + "-drop", "×"))
+                {
+                    click = RunClick.RemoveNext;
+                }
+                if (ImGui.IsItemHovered())
+                {
+                    ImGui.SetTooltip("Remove it from the queue");
+                }
+                y += ImGui.GetTextLineHeight() + S(Space.Sm);
+            }
+        }
         ImGui.SetCursorScreenPos(new Vector2(p.X, y));
-        return Ui.DangerButton("Stop" + id, w);
+        if (runNext is { Length: > 0 })
+        {
+            var half = (w - S(Space.Sm)) / 2;
+            if (Ui.Button(Ui.Fit(runNext, half - S(28)) + id + "-next", width: half))
+            {
+                click = RunClick.RunNext;
+            }
+            ImGui.SameLine(0, S(Space.Sm));
+            if (Ui.DangerButton("Stop" + id, half))
+            {
+                click = RunClick.Stop;
+            }
+            return click;
+        }
+        return Ui.DangerButton("Stop" + id, w) ? RunClick.Stop : click;
     }
 
     private static System.IDisposable ImRaii_Disabled(bool disabled) => Dalamud.Interface.Utility.Raii.ImRaii.Disabled(disabled);

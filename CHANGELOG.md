@@ -4,6 +4,9 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+- `ActionFooter.Running(..., next, runNext)` returns `RunClick` (Stop, RunNext, RemoveNext): a "Next: ..." line with an
+  x, and "Run next" beside Stop; `RunningHeightWith(next)` / `RunningTop(next)`.
+
 - `ActionFooter.Running(id, name, step, steps, stepText, yourTurn)` (with `RunningHeight` / `RunningTop`): the footer while
   a job runs, the same on every panel: name and "3 of 5", the step (warning-tinted on the player's turn), a bar, Stop. `pin: false` draws it where
   the cursor is (above a run's item list).
