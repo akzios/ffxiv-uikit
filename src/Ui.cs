@@ -493,8 +493,9 @@ public static class Ui
 
     // A segmented switch (view tabs, NQ/HQ), as tall as every toolbar control: a dark track with a 2 px inset, the
     // selected segment a raised pill (lighter grey, thin light outline, soft shadow) with white text, the others muted.
-    // `badges` puts a small count pill after a label (e.g. "Declutter 14").
-    public static bool Segmented(string id, ref int index, string[] options, string?[]? badges = null)
+    // `badges` puts a small count pill after a label (e.g. "Declutter 14"); `tips` is each option's tooltip (what
+    // choosing it does), shown on hover.
+    public static bool Segmented(string id, ref int index, string[] options, string?[]? badges = null, string?[]? tips = null)
     {
         var changed = false;
         using var font = Fonts.PushBody();
@@ -521,6 +522,10 @@ public static class Ui
             if (hovered)
             {
                 ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+                if (tips is not null && i < tips.Length && tips[i] is { Length: > 0 } tip)
+                {
+                    Tooltip(tip);
+                }
             }
             var mn = ImGui.GetItemRectMin();
             var mx = ImGui.GetItemRectMax();
