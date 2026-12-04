@@ -6,11 +6,11 @@ using Dalamud.Interface.Utility;
 
 namespace Noetic.Prism;
 
-// Color themes. Add new ones at the end (the value is stored in plugin configs).
+// Color themes. Add new ones at the end (the value is stored in plugin configs); never remove one, retire it instead.
 public enum AccentTheme
 {
     Blurple,
-    Teal,
+    Teal, // retired in v0.17.0 (too close to Emerald): kept so stored values keep their meaning; applies as Emerald
     Blue,
     Pink,
     Emerald, // the redesign's accent (back in v0.3.0, after the v0.2.0 removal; a new value)
@@ -84,10 +84,15 @@ public static class Theme
 
     static Theme() => Apply(AccentTheme.Blurple);
 
+    // The themes a player can pick, in picker order (retired ones left out).
+    public static readonly IReadOnlyList<AccentTheme> Choices = [AccentTheme.Blurple, AccentTheme.Blue, AccentTheme.Pink, AccentTheme.Emerald];
+
+    // A retired theme's replacement; any other theme is itself.
+    public static AccentTheme Resolve(AccentTheme t) => t == AccentTheme.Teal ? AccentTheme.Emerald : t;
+
     // Palette per theme: primary, hover/gradient end, ink on primary, text on dark.
-    public static (uint Primary, uint Hover, uint Ink, uint Text) Palette(AccentTheme t) => t switch
+    public static (uint Primary, uint Hover, uint Ink, uint Text) Palette(AccentTheme t) => Resolve(t) switch
     {
-        AccentTheme.Teal => (0x3ad8bd, 0x7cebd8, 0x06100e, 0x3ad8bd),
         AccentTheme.Blue => (0x7f9cc6, 0xa9c0e0, 0x0b1220, 0xa9c0e0),
         AccentTheme.Pink => (0xf49ac1, 0xffc0da, 0x2a0f1c, 0xf49ac1),
         AccentTheme.Emerald => (0x34d399, 0x6ee7b7, 0x05261b, 0x6ee7b7),
@@ -96,6 +101,7 @@ public static class Theme
 
     public static void Apply(AccentTheme t)
     {
+        t = Resolve(t);
         var (primary, hover, ink, text) = Palette(t);
         Current = t;
         Accent = Rgb(primary);

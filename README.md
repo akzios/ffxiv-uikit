@@ -10,7 +10,7 @@ Design rules (what to use where): [`DESIGN.md`](DESIGN.md).
 
 | File | What it gives you |
 |---|---|
-| `src/Theme.cs` | Design tokens (surfaces, text, status colors), the spacing scale (`Space`: 4, 8, 12, 16, 24), semantic `Tone`s, color themes (`AccentTheme`: Blurple, Teal, Steel blue, Pastel pink) and `StyleScope`, which applies the look to a window. |
+| `src/Theme.cs` | Design tokens (surfaces, text, status colors), the spacing scale (`Space`: 4, 8, 12, 16, 24), semantic `Tone`s, color themes (`AccentTheme`: Blurple, Steel blue, Pastel pink, Emerald; `Theme.Choices` lists them, Teal is retired) and `StyleScope`, which applies the look to a window. |
 | `src/Fonts.cs` | Inter, Space Grotesk and IBM Plex Mono as Dalamud font handles (`Fonts.PushBody()`, `PushHeading()`, `PushMono()`, `PushMonoLarge()`, ...). |
 | `src/Ui.cs` | Components: page header, section labels, `Gap`, toolbar helpers (`ControlHeight`, `ToolbarSummary`, `TextButton`, `SwitchLabel`), settings rows, toggles, sliders, segmented controls, buttons (incl. `DangerButton`), filter chips, chip buttons and toggle chips, pills, image chips, dropdowns and menu rows, dividers, collapsible sections, theme picker, `Fit`. |
 | `src/Card.cs` | `Card` (the one container, with an optional title row and action), `StatCard` (label, big mono value, unit, lines, progress) and `StatCard.DrawCompact` (a small tile for panels) and `Callout` (info / warn / danger box). |
@@ -96,7 +96,8 @@ In CI, check out submodules (`actions/checkout` with `submodules: true`).
 ## Rules
 
 - No plugin-specific code here (no logos, settings data or game logic). Each plugin keeps its own.
-- Add new color themes at the end of `AccentTheme`: plugins store the value in their configs.
+- Add new color themes at the end of `AccentTheme`: plugins store the value in their configs. Never remove one: retire it
+  (leave the value, map it in `Theme.Resolve`, leave it out of `Theme.Choices`).
 
 ## Control rules
 

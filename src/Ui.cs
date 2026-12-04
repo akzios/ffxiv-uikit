@@ -890,7 +890,7 @@ public static class Ui
     {
         get
         {
-            var n = Enum.GetValues<AccentTheme>().Length;
+            var n = Theme.Choices.Count;
             return n * S(34) + (n - 1) * S(12);
         }
     }
@@ -901,7 +901,8 @@ public static class Ui
         var changed = false;
         var d = S(26);
         var gap = S(12);
-        foreach (var t in Enum.GetValues<AccentTheme>())
+        theme = Theme.Resolve(theme);
+        foreach (var t in Theme.Choices)
         {
             var p = ImGui.GetCursorScreenPos();
             if (ImGui.InvisibleButton($"##theme{t}", new(d + S(8), d + S(8))))

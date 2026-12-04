@@ -4,6 +4,14 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.17.0 (2026-12-04)
+
+Teal is retired: it sat too close to Emerald.
+
+- `AccentTheme.Teal` stays (stored values keep their meaning) but applies as Emerald: `Theme.Apply(Teal)` sets Emerald
+  and `Theme.Current` reads Emerald. `Theme.ThemePicker` no longer offers it.
+- `Theme.Choices`: the themes a player can pick, in picker order. `Theme.Resolve(theme)`: a retired theme's replacement.
+
 ## v0.16.0 (2026-12-03)
 
 Additive: a tooltip per option on segmented controls.
