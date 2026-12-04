@@ -4,6 +4,13 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.16.0 (2026-12-03)
+
+Additive: a tooltip per option on segmented controls.
+
+- `Ui.Segmented(id, ref index, options, badges, tips)`: optional `tips`, one per option, shown when hovering that
+  option (what choosing it does); `null` entries show none.
+
 ## v0.15.0 (2026-12-03)
 
 Additive: the footer while a job runs, and its queue.
