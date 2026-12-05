@@ -32,7 +32,7 @@ public static class Progress
         var f = Math.Clamp(fraction, 0f, 1f);
         if (f > 0)
         {
-            dl.AddRectFilled(p, p + new Vector2(MathF.Max(h, w * f), h), Fade(color == 0 ? Accent : color), h * 0.5f);
+            Gradient.Fill(dl, p, p + new Vector2(MathF.Max(h, w * f), h), color == 0 ? Accent : color, h * 0.5f);
         }
     }
 
@@ -51,7 +51,7 @@ public static class Progress
         var f = Math.Clamp(fraction, 0f, 1f);
         if (f > 0)
         {
-            dl.AddRectFilled(p, p + new Vector2(MathF.Max(h, w * f), h), Fade(color == 0 ? Accent : color), h * 0.5f);
+            Gradient.Fill(dl, p, p + new Vector2(MathF.Max(h, w * f), h), color == 0 ? Accent : color, h * 0.5f);
         }
         if (mark is { } m && m > 0)
         {
@@ -175,7 +175,7 @@ public static class Scrubber
         dl.AddRectFilled(new Vector2(p.X, ty), new Vector2(p.X + w, ty + th), Fade(Track), th * 0.5f);
         if (pos > 0)
         {
-            dl.AddRectFilled(new Vector2(p.X, ty), new Vector2(p.X + MathF.Max(th, w * pos), ty + th), Fade(Accent), th * 0.5f);
+            Gradient.Fill(dl, new Vector2(p.X, ty), new Vector2(p.X + MathF.Max(th, w * pos), ty + th), Accent, th * 0.5f);
         }
 
         string? tip = null;

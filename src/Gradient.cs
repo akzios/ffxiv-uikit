@@ -7,6 +7,7 @@ namespace Noetic.Prism;
 
 // Gradients, always built from one color fading to itself at zero alpha (so the fade never darkens through black).
 // Use the theme's accent so a color theme changes every gradient; danger, safe and role colors stay flat.
+// Accent fills (bars, meters, columns) shade along the accent's ramp: AccentDeep where they start, AccentText at their tip.
 public static class Gradient
 {
     // One color of a multi-stop gradient, at `At` (0..1) along it.
@@ -116,6 +117,34 @@ public static class Gradient
             dl.AddCircleFilled(center + radius * new Vector2(MathF.Cos(a1), MathF.Sin(a1)), thickness * 0.5f, 0xFFFFFFFFu, 16);
         }
         Shade(dl, first, from, to, stops);
+    }
+
+    // A bar's fill, shaded along its length: AccentDeep where it starts, Accent, then AccentText at its tip, so the eye
+    // lands where it stops. Any color but the accent (a status or role color) is drawn flat. The color's alpha is kept;
+    // `brightness` scales it (1.25: hovered).
+    public static void Fill(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color, float rounding = 0f,
+        ImDrawFlags corners = ImDrawFlags.RoundCornersAll, float brightness = 1f)
+        => Ramped(dl, min, max, color, rounding, corners, brightness, horizontal: true);
+
+    // A column's fill (a chart bar): AccentText at its top, Accent, then AccentDeep at its foot. Other colors flat.
+    public static void Column(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color, float rounding = 0f,
+        ImDrawFlags corners = ImDrawFlags.RoundCornersTop, float brightness = 1f)
+        => Ramped(dl, min, max, color, rounding, corners, brightness, horizontal: false);
+
+    private static void Ramped(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color, float rounding, ImDrawFlags corners,
+        float brightness, bool horizontal)
+    {
+        if ((color & 0x00FFFFFFu) != (Accent & 0x00FFFFFFu))
+        {
+            dl.AddRectFilled(min, max, Fade(Brighten(color, brightness)), rounding, rounding > 0 ? corners : ImDrawFlags.None);
+            return;
+        }
+        var alpha = ((color >> 24) & 0xFF) / 255f;
+        uint K(uint c) => Fade(WithAlpha(Brighten(c, brightness) | 0xFF000000u, alpha));
+        Span<Stop> stops = horizontal
+            ? [new(0f, K(AccentDeep)), new(0.55f, K(Accent)), new(1f, K(AccentText))]
+            : [new(0f, K(AccentText)), new(0.45f, K(Accent)), new(1f, K(AccentDeep))];
+        Rect(dl, min, max, stops, rounding, corners, horizontal);
     }
 
     // A soft shadow or glow under a box: `color` fading out over `blur` px around it, moved by `offset` (a drop

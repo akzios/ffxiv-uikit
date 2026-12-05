@@ -1,20 +1,34 @@
-# Changelog
+﻿# Changelog
 
 The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
+
+## v0.20.0 (2026-12-04)
+
+Accent fills shade, and two parts that plugins drew themselves. One look change: accent bars, meters and columns now
+shade along the accent's ramp.
+
+- `Gradient.Fill(dl, min, max, color, rounding, corners, brightness)`: a bar's fill, AccentDeep where it starts to
+  AccentText at its tip. `Gradient.Column(...)`: a column's fill, AccentText at its top to AccentDeep at its foot. Any
+  color but the accent (status and role colors) stays flat; `brightness` scales either (1.25: hovered).
+- `Progress.Bar`, `Progress.Reach`, `Scrubber`, `Charts.Meter` / `DrawMeter`, `Charts.ScoreBar` and the run strip's
+  bar (`ActionFooter.Running`) fill with `Gradient.Fill`; `Charts.Columns` and the time-line bars with
+  `Gradient.Column`. A hovered column in `Charts.Columns` brightens 1.25x.
+- `Charts.DrawSplit(dl, p, width, height, parts)`: one bar split by share, a (value, color) per part, 2 px apart.
+- `RowLook.Dragged(dl, min, max)`: a row being dragged to reorder, lifted on a soft drop shadow with an accent tint and edge.
 
 ## v0.19.0 (2026-12-04)
 
 Additive: the accent's deep end, brightness, and menus that fit their rows and scroll.
 
 - `Theme.AccentDeep` (and `Theme.Deep(theme)`): a darker, as saturated accent per theme, for the foot of a bar or fill
-  gradient (`AccentText → Accent → AccentDeep`). Blurple's is #3b45b8.
+  gradient (`AccentText â†’ Accent â†’ AccentDeep`). Blurple's is #3b45b8.
 - `Theme.Brighten(color, factor)`: scale a color's brightness, alpha kept (a hovered bar: 1.25, like CSS brightness()).
 - `ContextMenu.Begin(..., maxWidth, maxHeight)`: the menu grows to fit its rows up to `maxWidth`; past `maxHeight` it
   scrolls and opens on its current row. `ContextMenu.Item(..., count)`: a muted count on the right.
 - `Ui.MenuRow` asks for the width its label and count need (`Ui.MenuRowWidth`), so a menu fits its longest row; a
-  label still too long ends in "…" in place of being clipped.
+  label still too long ends in "â€¦" in place of being clipped.
 
 ## v0.18.0 (2026-12-04)
 
@@ -54,7 +68,7 @@ Additive: the footer while a job runs, and its queue.
   player's turn), a bar, Stop. `pin: false` draws it where the cursor is (above a run's item list).
 - `ActionFooter.Running(..., next, runNext)` returns `RunClick` (Stop, RunNext, RemoveNext): a "Next: ..." line with an
   x to drop it, and "Run next" beside Stop; `RunningHeightWith(next)` / `RunningTop(next)`.
-- `DESIGN.md` §5b "Running a job": one strip on every panel, results as toasts, the queue, and stuck jobs.
+- `DESIGN.md` Â§5b "Running a job": one strip on every panel, results as toasts, the queue, and stuck jobs.
 
 ## v0.14.0 (2026-12-03)
 
@@ -99,10 +113,10 @@ Additive: motion and gradients.
 
 Breaking: the kit is now **Prism**, one product under the Noetic umbrella like Foresight and Flux.
 
-- Namespace `Noetic` → `Noetic.Prism`. Plugins whose own namespace is `Noetic.<Plugin>` no longer see the kit through
+- Namespace `Noetic` â†’ `Noetic.Prism`. Plugins whose own namespace is `Noetic.<Plugin>` no longer see the kit through
   the parent namespace: add `using Noetic.Prism;` (and `using static Noetic.Prism.Theme;` where `Theme` members were
   used unqualified).
-- `Noetic.props` → `Prism.props`, `Noetic.csproj` → `Prism.csproj`, `Noetic.dll` → `Prism.dll`.
+- `Noetic.props` â†’ `Prism.props`, `Noetic.csproj` â†’ `Prism.csproj`, `Noetic.dll` â†’ `Prism.dll`.
 - Embedded fonts are named `Noetic.Prism.Fonts.*`; font handles `Prism Inter`, `Prism Plex Mono`, `Prism Space Grotesk`.
 
 ## v0.10.0 (2026-12-01)
@@ -120,14 +134,14 @@ Additive.
 Additive.
 
 - `Ui.Spinner(size, color)`: a turning cog, for anything that is loading.
-- `Ui.LoadingText(text, color)`: a small cog, then the line ("Fetching prices…").
+- `Ui.LoadingText(text, color)`: a small cog, then the line ("Fetching pricesâ€¦").
 - `Ui.LoadingState(title, body)`: `EmptyState` for a view that is still loading, with a cog above the title.
 
 ## v0.8.0 (2026-11-30)
 
 Additive.
 
-- `PageNav.Draw(id, back, title, previous, next, action)`: the strip above an opened page ("‹ Back / where you are",
+- `PageNav.Draw(id, back, title, previous, next, action)`: the strip above an opened page ("â€¹ Back / where you are",
   previous / next in the list it came from, the page's one action), all chips of `Ui.ControlHeight`; returns the
   `PageNavClick` that was clicked.
 

@@ -183,7 +183,7 @@ public static class ActionFooter
         dl.AddRectFilled(new Vector2(p.X, y), new Vector2(p.X + w, y + S(4)), Fade(Inset), S(2));
         if (fill > 0)
         {
-            dl.AddRectFilled(new Vector2(p.X, y), new Vector2(p.X + w * fill, y + S(4)), Fade(tone), S(2));
+            Gradient.Fill(dl, new Vector2(p.X, y), new Vector2(p.X + w * fill, y + S(4)), tone, S(2));
         }
         y += S(4) + S(Space.Sm);
         var click = RunClick.None;

@@ -22,6 +22,15 @@ public static class RowLook
 
     // The hover fill at `amount` (0..1): fades in and out with Motion.Follow.
     public static void Hovered(ImDrawListPtr dl, Vector2 min, Vector2 max, float amount) => dl.AddRectFilled(min, max, Fade(WithAlpha(HoverFill, amount)), S(8));
+
+    // A row being dragged to reorder: lifted over the list on a soft drop shadow, an accent tint and an accent edge.
+    public static void Dragged(ImDrawListPtr dl, Vector2 min, Vector2 max)
+    {
+        Gradient.Shadow(dl, min, max, S(8), Fade(Rgb(0x000000, 0.45f)), S(14), new Vector2(0, S(6)));
+        dl.AddRectFilled(min, max, Fade(Frame), S(8));
+        dl.AddRectFilled(min, max, Fade(WithAlpha(Accent, 0.18f)), S(8));
+        dl.AddRect(min, max, Fade(Accent), S(8), ImDrawFlags.None, S(1.5f));
+    }
 }
 
 // One row of a list on the left of a page (places, actions, retainers, plans, ideas): an icon, a title over one muted

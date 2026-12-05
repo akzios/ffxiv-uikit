@@ -53,6 +53,32 @@ public static class Charts
         ImGui.Dummy(new Vector2(width, lh));
     }
 
+    // One bar split by share: a part per (value, color), 2 px apart, each as wide as its share of the total (negative
+    // values count as 0; a part under 1 px is left out). An accent part shades like every accent fill.
+    public static void DrawSplit(ImDrawListPtr dl, Vector2 p, float width, float height, IReadOnlyList<(double Value, uint Color)> parts)
+    {
+        var sum = 0d;
+        foreach (var part in parts)
+        {
+            sum += Math.Max(0, part.Value);
+        }
+        if (sum <= 0)
+        {
+            dl.AddRectFilled(p, p + new Vector2(width, height), Fade(Track), S(3));
+            return;
+        }
+        var x = p.X;
+        foreach (var part in parts)
+        {
+            var pw = (float)(width * Math.Max(0, part.Value) / sum);
+            if (pw >= 1)
+            {
+                Gradient.Fill(dl, new Vector2(x, p.Y), new Vector2(x + pw - S(2), p.Y + height), part.Color, S(3));
+            }
+            x += pw;
+        }
+    }
+
     public static void DrawMeter(ImDrawListPtr dl, Vector2 p, float width, float a, uint colorA, float b, uint colorB)
     {
         var h = S(Space.Xs);
@@ -61,11 +87,11 @@ public static class Charts
         var wb = width * Math.Clamp(b, 0f, 1f - Math.Clamp(a, 0f, 1f));
         if (wa > 0)
         {
-            dl.AddRectFilled(p, p + new Vector2(MathF.Max(wa, h), h), Fade(colorA), h * 0.5f);
+            Gradient.Fill(dl, p, p + new Vector2(MathF.Max(wa, h), h), colorA, h * 0.5f);
         }
         if (wb > 0)
         {
-            dl.AddRectFilled(p + new Vector2(wa, 0), p + new Vector2(wa + MathF.Max(wb, h), h), Fade(colorB), h * 0.5f);
+            Gradient.Fill(dl, p + new Vector2(wa, 0), p + new Vector2(wa + MathF.Max(wb, h), h), colorB, h * 0.5f);
         }
     }
 
@@ -182,7 +208,7 @@ public static class Charts
         dl.AddRectFilled(new Vector2(barX, y), new Vector2(barX + barW, y + h), Fade(Track), h * 0.5f);
         if (fill > 0)
         {
-            dl.AddRectFilled(new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * Math.Clamp(fill, 0f, 1f)), y + h), Fade(Accent), h * 0.5f);
+            Gradient.Fill(dl, new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * Math.Clamp(fill, 0f, 1f)), y + h), Accent, h * 0.5f);
         }
         using (Fonts.PushMono())
         {
@@ -274,7 +300,8 @@ public static class Charts
             var c = custom != 0 ? custom : i == highlight ? Accent : WithAlpha(Accent, 0.45f);
             if (bottom - y0 > 0.5f)
             {
-                dl.AddRectFilled(new Vector2(x0, y0), new Vector2(x0 + colW, bottom), Fade(c), MathF.Min(S(4), colW * 0.5f), ImDrawFlags.RoundCornersTop);
+                Gradient.Column(dl, new Vector2(x0, y0), new Vector2(x0 + colW, bottom), c, MathF.Min(S(4), colW * 0.5f),
+                    brightness: i == hoverIndex ? 1.25f : 1f);
             }
             if (label is not null && (i % every == 0 || i == n - 1))
             {
@@ -601,7 +628,7 @@ public static class Charts
             return;
         }
         h = MathF.Max(h, S(2)); // a tiny amount stays visible
-        dl.AddRectFilled(new Vector2(x, baseline - h), new Vector2(x + w, baseline), Fade(color), MathF.Min(S(3), w * 0.5f), ImDrawFlags.RoundCornersTop);
+        Gradient.Column(dl, new Vector2(x, baseline - h), new Vector2(x + w, baseline), color, MathF.Min(S(3), w * 0.5f));
     }
 
     // ---------- stacked area ----------

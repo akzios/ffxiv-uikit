@@ -99,6 +99,23 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
   failed; Info = neutral status.
 - Status color always comes with a word or an icon (a "target met" line, not a dot alone).
 
+## 7b. Depth and fills
+
+- **Accent fills shade toward their tip.** A bar, meter or progress fill in the accent runs from `AccentDeep` where it
+  starts to `AccentText` at its tip (`Gradient.Fill`); a chart column is lit at its top and deep at its foot
+  (`Gradient.Column`). The track stays flat. Status and role colors (Warn, Danger, a split bar's parts) stay flat, so
+  the ramp always means the accent. Kit parts already do this: draw a bar with `Progress`, `Charts.Meter` /
+  `DrawMeter`, `Charts.DrawSplit` or `Charts.Columns`, never by hand.
+- **A hovered column brightens** 1.25x (`brightness` on `Gradient.Fill` / `Column`, or `Theme.Brighten`).
+- **What you drag lifts.** A row being dragged to reorder draws `RowLook.Dragged`: a soft drop shadow, an accent tint
+  and edge. Nothing else in a list casts a shadow.
+- **Cards lift only when they open something.** `Card.Begin(..., lift: true)` is for a card that is itself a link. A
+  card holding rows and buttons stays put; its rows carry hover and selection (`RowLook`).
+- **Colors come from the theme.** Blend with `Theme.Mix`, brighten with `Theme.Brighten`, deepen the accent with
+  `AccentDeep`. No hand-written color math.
+- **Menus fit their rows.** `ContextMenu` and `Ui.MenuRow` grow to the longest row; give a long menu a `maxHeight` so it
+  scrolls and opens on its current row; counts go in `count`, not in the label.
+
 ## 8. Content layout
 
 1. **Grid.** Page head, one toolbar row, then the list (the rest of the width) and the panel (about 45% of the width, at most 500 px),
