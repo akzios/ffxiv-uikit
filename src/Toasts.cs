@@ -11,7 +11,15 @@ namespace Noetic.Prism;
 // A link under a toast's text ("Show listings", "Try again"). Clicking it runs OnClick and closes the toast.
 public sealed record ToastAction(string Label, Action OnClick);
 
-// Short messages inside a window: bottom-right, newest on top, at most three shown. Done and info fade after 6 s,
+// Which bottom corner of the window toasts stack in. Bottom-left by default: panels keep their buttons on the right
+// (ActionFooter, PanelHead actions), so a toast there would sit over them.
+public enum ToastCorner
+{
+    BottomLeft,
+    BottomRight,
+}
+
+// Short messages inside a window: bottom-left (see ToastCorner), newest on top, at most three shown. Done and info fade after 6 s,
 // warnings after 10 s; problems (Danger) stay until closed. Push from any code on the framework thread; call Draw once
 // at the end of the window's Draw so they sit over the page.
 public sealed class Toasts
@@ -62,8 +70,9 @@ public sealed class Toasts
         _ => TimeSpan.FromSeconds(6),
     };
 
-    // Draws the stack in the bottom-right corner of the current window, `margin` from its edges.
-    public void Draw(float margin = 20f)
+    // Draws the stack in a bottom corner of the current window, `margin` from its edges. leftInset: room to keep clear
+    // on the left (a rail), in pixels already scaled; the left corner starts after it.
+    public void Draw(float margin = 20f, ToastCorner corner = ToastCorner.BottomLeft, float leftInset = 0f)
     {
         var now = DateTime.UtcNow;
         _entries.RemoveAll(e => Life(e.Tone) is { } life && now - e.At > life);
@@ -82,7 +91,8 @@ public sealed class Toasts
             var e = _entries[i];
             var h = Height(e, w);
             y -= h;
-            if (DrawOne(e, new Vector2(winMin.X + winSize.X - S(margin) - w, y), new Vector2(w, h)))
+            var x = corner == ToastCorner.BottomLeft ? winMin.X + leftInset + S(margin) : winMin.X + winSize.X - S(margin) - w;
+            if (DrawOne(e, new Vector2(x, y), new Vector2(w, h)))
             {
                 _entries.Remove(e);
             }

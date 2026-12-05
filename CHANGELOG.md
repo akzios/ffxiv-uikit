@@ -4,6 +4,14 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.26.0 (2026-12-05)
+
+One look change: toasts stack in the window's bottom-left corner by default, not the bottom-right. Panels keep their
+buttons on the right (`ActionFooter`, `PanelHead` actions), and a toast there could cover them.
+
+- `Toasts.Draw(margin, corner, leftInset)`: `ToastCorner.BottomLeft` (default) or `BottomRight`; `leftInset` keeps a
+  rail clear (pass `Rail.Width(collapsed)`).
+
 ## v0.25.0 (2026-12-05)
 
 Additive: the rest of what Prospect drew itself.
