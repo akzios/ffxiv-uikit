@@ -25,6 +25,7 @@ namespace Noetic.Prism;
 public static class Card
 {
     public const float Radius = 10f;
+    public const float LiftOffset = 2f; // how far a lift card rises on hover (unscaled px)
 
     private static float _rowX;
     private static float _rowTop;
@@ -36,8 +37,9 @@ public static class Card
     // Opens a card of `size` (0 on an axis = fill the available space). Always dispose the result, visible or not.
     // The card fades in and its content rises into place when it comes into view (Motion.Appear; the cards drawn in
     // one frame follow each other by Motion.StaggerCards), and its top edge is lit with the accent. `glow` adds a soft
-    // accent glow from the top-left corner: for the one hero card of a page.
-    public static Scope Begin(string id, Vector2 size, bool scroll = false, bool glow = false)
+    // accent glow from the top-left corner: for the one hero card of a page. `lift` raises the card on hover
+    // (LiftOffset px, an accent edge and a drop shadow): for a card that opens something when clicked.
+    public static Scope Begin(string id, Vector2 size, bool scroll = false, bool glow = false, bool lift = false)
     {
         var frame = ImGui.GetFrameCount();
         if (frame != _frame)
@@ -47,14 +49,47 @@ public static class Card
         }
         var appear = Motion.Appear(id + "##enter", MathF.Min(_index++, 5) * Motion.StaggerCards);
         ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (0.001f + 0.999f * appear));
-        ImGui.PushStyleColor(ImGuiCol.ChildBg, Frame);
+        var dy = 0f;
+        if (lift)
+        {
+            // the card's own box, drawn behind the child on the parent's draw list so it can rise above its slot
+            var pos = ImGui.GetCursorScreenPos();
+            var avail = ImGui.GetContentRegionAvail();
+            var box = new Vector2(size.X > 0 ? size.X : avail.X, size.Y > 0 ? size.Y : avail.Y);
+            var hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows) && ImGui.IsMouseHoveringRect(pos, pos + box);
+            var t = Motion.Follow(id + "##lift", hovered ? 1f : 0f);
+            dy = S(LiftOffset) * t;
+            var pdl = ImGui.GetWindowDrawList();
+            var min = pos - new Vector2(0, dy);
+            var max = min + box;
+            if (t > 0.01f)
+            {
+                Gradient.Shadow(pdl, min, max, S(Radius), Fade(Rgb(0x000000, 0.35f * t)), S(16), new Vector2(0, S(8) * t));
+            }
+            pdl.AddRectFilled(min, max, Fade(Frame), S(Radius));
+            if (t > 0.01f)
+            {
+                pdl.AddRect(min, max, Fade(WithAlpha(AccentText, 0.28f * t)), S(Radius));
+            }
+            if (glow)
+            {
+                Gradient.CornerGlow(pdl, min, max, Fade(WithAlpha(Accent, 0.20f)), S(Radius));
+            }
+            Gradient.EdgeLine(pdl, min.X + S(Radius), max.X - S(Radius), min.Y, Fade(WithAlpha(AccentText, 0.35f)));
+        }
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, lift ? 0u : Frame);
         ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, S(Radius));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(S(Space.CardX), S(Space.CardY)));
         var flags = ImGuiWindowFlags.AlwaysUseWindowPadding | (scroll ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         var visible = ImGui.BeginChild(id, size, false, flags);
         ImGui.PopStyleVar(2);
         ImGui.PopStyleColor();
-        if (visible)
+        if (visible && lift)
+        {
+            // content rises with the box (the top padding leaves room above it)
+            ImGui.SetCursorPosY(ImGui.GetCursorPosY() - dy + (1f - appear) * S(Motion.EnterOffset));
+        }
+        else if (visible)
         {
             var dl = ImGui.GetWindowDrawList();
             var min = ImGui.GetWindowPos();

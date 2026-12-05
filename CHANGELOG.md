@@ -4,6 +4,20 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.18.0 (2026-12-04)
+
+Additive: multi-stop gradients on any shape, soft shadows, and cards that lift on hover.
+
+- `Gradient.Stop(At, Color)` and `Gradient.Shade(dl, firstVertex, from, to, stops)`: recolor whatever was drawn since a
+  vertex with a linear gradient through any number of stops (each vertex keeps its alpha). `Gradient.At(stops, t)`.
+- `Gradient.Rect(dl, min, max, stops, rounding, corners, horizontal)`: a rounded box through stops (chart bars).
+- `Gradient.Arc(dl, center, radius, a0, a1, thickness, stops, direction, roundCaps)`: a shaded arc stroke with
+  rounded ends (progress and grade rings).
+- `Gradient.Shadow(dl, min, max, rounding, color, blur, offset)`: a soft drop shadow or glow under a box.
+- `Theme.Mix(a, b, t)`: blend two colors (a deeper accent: `Mix(Accent, Rgb(0), 0.33f)`).
+- `Card.Begin(..., lift: true)`: the card rises `Card.LiftOffset` px on hover with an accent edge and a drop shadow,
+  for cards that open something.
+
 ## v0.17.0 (2026-12-04)
 
 Teal is retired: it sat too close to Emerald.

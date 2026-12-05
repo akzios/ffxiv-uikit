@@ -151,6 +151,14 @@ public static class Theme
         return (color & 0x00FFFFFFu) | (a << 24);
     }
 
+    // `a` blended toward `b` by `t` (0..1), every channel including alpha. Mix(Accent, Rgb(0), 0.33f): a deeper accent.
+    public static uint Mix(uint a, uint b, float t)
+    {
+        t = Math.Clamp(t, 0f, 1f);
+        uint Ch(int shift) => (uint)MathF.Round(((a >> shift) & 0xFF) + ((((b >> shift) & 0xFF) - (float)((a >> shift) & 0xFF)) * t)) << shift;
+        return Ch(0) | Ch(8) | Ch(16) | Ch(24);
+    }
+
     // Applies the current ImGui style alpha (reduced inside BeginDisabled) to a raw draw-list color.
     public static uint Fade(uint color)
     {
