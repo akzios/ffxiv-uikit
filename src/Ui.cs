@@ -1370,9 +1370,11 @@ public static class Ui
     // A menu row (in a dropdown or popup), 30 px tall and at least 200 px wide: an icon, the label, an optional muted
     // mono count on the right. `current` marks the active entry with an accent tint and an accent icon. Returns true
     // when clicked.
+    // The row asks for the width its label and count need, so a popup that sizes to its content grows to fit (up to the
+    // popup's maximum width; a label still too long ends in "…").
     public static bool MenuRow(string id, FontAwesomeIcon icon, string label, string? count = null, bool current = false)
     {
-        var w = MathF.Max(S(200), ImGui.GetContentRegionAvail().X);
+        var w = MathF.Max(MathF.Max(S(200), ImGui.GetContentRegionAvail().X), MenuRowWidth(label, count));
         var h = S(30);
         var p = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
@@ -1397,8 +1399,33 @@ public static class Ui
     }
 
     // Draws a menu row over the item just submitted (an InvisibleButton at `p` of w x h).
+    // The width a menu row needs to show `label` and `count` whole (scaled).
+    public static float MenuRowWidth(string label, string? count = null)
+    {
+        var w = S(Space.Md) + S(18) + S(Space.Sm) + ImGui.CalcTextSize(label).X + S(Space.Md);
+        if (count is { Length: > 0 })
+        {
+            using (Fonts.PushMono())
+            {
+                w += S(Space.Lg) + ImGui.CalcTextSize(count).X;
+            }
+        }
+        return w;
+    }
+
     private static void DrawMenuRow(Vector2 p, float w, float h, float padX, FontAwesomeIcon icon, string label, string? count, bool on, bool current, bool muted)
     {
+        float countW = 0;
+        if (count is { Length: > 0 })
+        {
+            using (Fonts.PushMono())
+            {
+                countW = S(Space.Lg) + ImGui.CalcTextSize(count).X;
+            }
+        }
+        // what the row cannot show ends in "…" (the visible width: a popup may still be growing to fit)
+        var visibleRight = MathF.Min(p.X + w, ImGui.GetWindowPos().X + ImGui.GetWindowSize().X - ImGui.GetStyle().WindowPadding.X);
+        label = Fit(label, MathF.Max(0f, visibleRight - (p.X + padX + S(18) + S(Space.Sm)) - countW - S(Space.Md) - (on ? S(18) : 0f)));
         var hovered = ImGui.IsItemHovered();
         var dl = ImGui.GetWindowDrawList();
         if (current || hovered)
@@ -1414,7 +1441,7 @@ public static class Ui
             {
                 var mark = FontAwesomeIcon.Check.ToIconString();
                 var cs = ImGui.CalcTextSize(mark);
-                dl.AddText(new Vector2(p.X + w - cs.X - S(Space.Sm), p.Y + (h - cs.Y) * 0.5f), Fade(AccentText), mark);
+                dl.AddText(new Vector2(visibleRight - cs.X - S(Space.Sm), p.Y + (h - cs.Y) * 0.5f), Fade(AccentText), mark);
             }
         }
         dl.AddText(new Vector2(x + S(18) + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg), label);
@@ -1423,7 +1450,7 @@ public static class Ui
             using (Fonts.PushMono())
             {
                 var cw = ImGui.CalcTextSize(count).X;
-                dl.AddText(new Vector2(p.X + w - S(Space.Md) - cw, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), count);
+                dl.AddText(new Vector2(visibleRight - S(Space.Md) - cw, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), count);
             }
         }
     }

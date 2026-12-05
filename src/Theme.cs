@@ -81,6 +81,7 @@ public static class Theme
     public static uint AccentSoft { get; private set; }  // tinted backgrounds
     public static uint AccentText { get; private set; }  // accent-colored text and thin lines on dark surfaces
     public static uint AccentTextRgb { get; private set; } // same, as 0xRRGGBB (for the radar color settings)
+    public static uint AccentDeep { get; private set; }  // the accent's deep end: the foot of a bar or fill gradient
 
     static Theme() => Apply(AccentTheme.Blurple);
 
@@ -99,6 +100,23 @@ public static class Theme
         _ => (0x5865f2, 0x949bff, 0xffffff, 0x949bff),
     };
 
+    // A theme's deep accent (0xRRGGBB): darker than the primary, as saturated, for the foot of a gradient
+    // (AccentText → Accent → AccentDeep, top to bottom).
+    public static uint Deep(AccentTheme t) => Resolve(t) switch
+    {
+        AccentTheme.Blue => 0x56719c,
+        AccentTheme.Pink => 0xc2608f,
+        AccentTheme.Emerald => 0x1f8a63,
+        _ => 0x3b45b8,
+    };
+
+    // Brightness scaled by `factor` (1.25: a hovered bar; CSS brightness()), alpha kept.
+    public static uint Brighten(uint color, float factor)
+    {
+        uint Ch(int shift) => (uint)Math.Clamp(MathF.Round(((color >> shift) & 0xFF) * factor), 0f, 255f) << shift;
+        return Ch(0) | Ch(8) | Ch(16) | (color & 0xFF000000u);
+    }
+
     public static void Apply(AccentTheme t)
     {
         t = Resolve(t);
@@ -110,6 +128,7 @@ public static class Theme
         AccentSoft = Rgb(primary, 0.14f);
         AccentText = Rgb(text);
         AccentTextRgb = text;
+        AccentDeep = Rgb(Deep(t));
     }
 
     // status colors (the redesign's softer set): coral, amber, emerald, soft blue

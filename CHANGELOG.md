@@ -4,6 +4,18 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.19.0 (2026-12-04)
+
+Additive: the accent's deep end, brightness, and menus that fit their rows and scroll.
+
+- `Theme.AccentDeep` (and `Theme.Deep(theme)`): a darker, as saturated accent per theme, for the foot of a bar or fill
+  gradient (`AccentText → Accent → AccentDeep`). Blurple's is #3b45b8.
+- `Theme.Brighten(color, factor)`: scale a color's brightness, alpha kept (a hovered bar: 1.25, like CSS brightness()).
+- `ContextMenu.Begin(..., maxWidth, maxHeight)`: the menu grows to fit its rows up to `maxWidth`; past `maxHeight` it
+  scrolls and opens on its current row. `ContextMenu.Item(..., count)`: a muted count on the right.
+- `Ui.MenuRow` asks for the width its label and count need (`Ui.MenuRowWidth`), so a menu fits its longest row; a
+  label still too long ends in "…" in place of being clipped.
+
 ## v0.18.0 (2026-12-04)
 
 Additive: multi-stop gradients on any shape, soft shadows, and cards that lift on hover.

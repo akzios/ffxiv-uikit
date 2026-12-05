@@ -38,30 +38,37 @@ public static class ContextMenu
     }
 
     // Begins the menu (padding, a minimum width, the title in small muted caps). Draw rows only while it is open.
-    public static Scope Begin(string id, string? title = null, float minWidth = 240)
+    // The menu grows to fit its rows up to `maxWidth` (0 = minWidth + 160; unscaled). With `maxHeight` (unscaled) a
+    // longer menu scrolls, and opens scrolled to its current row.
+    public static Scope Begin(string id, string? title = null, float minWidth = 240, float maxWidth = 0f, float maxHeight = 0f)
     {
         var pad = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(S(Space.Sm), S(Space.Sm)));
-        ImGui.SetNextWindowSizeConstraints(new Vector2(S(minWidth), 0), new Vector2(S(minWidth + 160), float.MaxValue));
+        var maxW = maxWidth > 0f ? maxWidth : minWidth + 160;
+        ImGui.SetNextWindowSizeConstraints(new Vector2(S(minWidth), 0), new Vector2(S(maxW), maxHeight > 0f ? S(maxHeight) : float.MaxValue));
         var popup = ImGui.BeginPopup(id);
         if (popup && title is { Length: > 0 })
         {
             using (Fonts.PushSmallStrong())
             {
-                Ui.Text(Ui.Fit(title, S(minWidth + 140)), Muted);
+                Ui.Text(Ui.Fit(title, S(maxW - 20)), Muted);
             }
             Ui.Gap(Space.Xs);
         }
         return new Scope(popup, pad);
     }
 
-    // A row: icon and label (an accent fill while `current`). Chosen: closes the menu and returns true. Disabled: muted,
-    // with `why` on hover.
-    public static bool Item(string id, FontAwesomeIcon icon, string label, bool current = false, bool enabled = true, string? why = null)
+    // A row: icon and label (an accent fill while `current`), an optional muted `count` on the right. Chosen: closes
+    // the menu and returns true. Disabled: muted, with `why` on hover. A menu that scrolls opens on its current row.
+    public static bool Item(string id, FontAwesomeIcon icon, string label, bool current = false, bool enabled = true, string? why = null, string? count = null)
     {
         bool chosen;
         using (ImRaii.Disabled(!enabled))
         {
-            chosen = Ui.MenuRow(id, icon, label, null, current);
+            chosen = Ui.MenuRow(id, icon, label, count, current);
+        }
+        if (current && ImGui.IsWindowAppearing())
+        {
+            ImGui.SetScrollHereY(0.5f);
         }
         if (!enabled && why is { Length: > 0 } && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
         {
