@@ -202,7 +202,8 @@ public static class AppBar
 
     // What Ledger-like tools are doing: a dot in the tone, a short label ("Ready", "Selling 3 of 8"), and an optional
     // trailing action ("Stop" in the danger color, "Close all" in another tone). Busy (any action given) tints the chip with the tone.
-    public static StatusClick Status(string id, Vector2 pos, Tone tone, string label, string? action = null, Tone actionTone = Tone.Danger)
+    // `pulse` lets the dot breathe (an expanding ring) while the tool is reading live: the one looping motion.
+    public static StatusClick Status(string id, Vector2 pos, Tone tone, string label, string? action = null, Tone actionTone = Tone.Danger, bool pulse = false)
     {
         var w = StatusWidth(label, action);
         var h = ControlHeight;
@@ -233,6 +234,10 @@ public static class AppBar
         }
         var cy = pos.Y + h * 0.5f;
         var x = pos.X + S(Space.Md);
+        if (pulse && Motion.Pulse() is var t and > 0f)
+        {
+            dl.AddCircleFilled(new Vector2(x + S(3.5f), cy), S(3.5f) + S(6) * t, Fade(WithAlpha(ToneColor(tone), 0.45f * (1 - t))));
+        }
         dl.AddCircleFilled(new Vector2(x + S(3.5f), cy), S(3.5f), Fade(ToneColor(tone)));
         x += S(7) + S(Space.Sm);
         using (Fonts.PushSmall())

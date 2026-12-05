@@ -188,19 +188,23 @@ public static class Charts
     // One line of a score breakdown, `width` wide: a muted label in a `labelWidth` column (unscaled), a 6 px bar
     // filled to `fill` (0..1) in the accent color, and the value (mono, Fg) right-aligned in a `valueWidth` column.
     // Hovering the line shows `tooltip`.
-    public static void ScoreBar(string label, float fill, string value, float width, string? tooltip = null, float labelWidth = 118f, float valueWidth = 48f)
+    // `color` (0 = the accent's shaded fill) draws the bar in one flat status color (Safe for a job at the cap); the
+    // line brightens its label and bar on hover.
+    public static void ScoreBar(string label, float fill, string value, float width, string? tooltip = null, float labelWidth = 118f, float valueWidth = 48f,
+        uint color = 0)
     {
         var labelW = S(labelWidth);
         var valueW = S(valueWidth);
         var p = ImGui.GetCursorScreenPos();
         var lineH = ImGui.GetTextLineHeight();
         ImGui.Dummy(new Vector2(width, lineH + S(Space.Xs)));
-        if (tooltip is { Length: > 0 } && ImGui.IsItemHovered())
+        var hovered = ImGui.IsItemHovered();
+        if (tooltip is { Length: > 0 } && hovered)
         {
             Ui.Tooltip(tooltip);
         }
         var dl = ImGui.GetWindowDrawList();
-        dl.AddText(p, Fade(Muted), label);
+        dl.AddText(p, Fade(hovered ? Fg : Muted), Ui.Fit(label, labelW - S(Space.Sm)));
         var barX = p.X + labelW;
         var barW = width - labelW - valueW - S(Space.Md);
         var h = S(6);
@@ -208,7 +212,8 @@ public static class Charts
         dl.AddRectFilled(new Vector2(barX, y), new Vector2(barX + barW, y + h), Fade(Track), h * 0.5f);
         if (fill > 0)
         {
-            Gradient.Fill(dl, new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * Math.Clamp(fill, 0f, 1f)), y + h), Accent, h * 0.5f);
+            Gradient.Fill(dl, new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * Math.Clamp(fill, 0f, 1f)), y + h), color == 0 ? Accent : color, h * 0.5f,
+                brightness: hovered ? 1.25f : 1f);
         }
         using (Fonts.PushMono())
         {
@@ -224,8 +229,9 @@ public static class Charts
     // in the full accent, `colorOf(i)` overriding a column's color (0 = default, e.g. Safe for a success). `label(i)` is
     // drawn under a column when there is room (about every 28 px), and always under the last one. Hovering a column
     // tints its slot and shows `tooltip(i)`. `max` 0 = the largest value.
+    // `glow` lights the highlighted column with a soft accent glow (this week, the newest).
     public static void Columns(string id, IReadOnlyList<float> values, Vector2 size, int highlight = -1, Func<int, string>? label = null,
-        Func<int, string>? tooltip = null, Func<float, string>? axis = null, float max = 0f, Func<int, uint>? colorOf = null)
+        Func<int, string>? tooltip = null, Func<float, string>? axis = null, float max = 0f, Func<int, uint>? colorOf = null, bool glow = false)
     {
         var p = ImGui.GetCursorScreenPos();
         ImGui.InvisibleButton(id, size);
@@ -300,6 +306,10 @@ public static class Charts
             var c = custom != 0 ? custom : i == highlight ? Accent : WithAlpha(Accent, 0.45f);
             if (bottom - y0 > 0.5f)
             {
+                if (glow && i == highlight)
+                {
+                    Gradient.Shadow(dl, new Vector2(x0, y0), new Vector2(x0 + colW, bottom), MathF.Min(S(4), colW * 0.5f), Fade(WithAlpha(Accent, 0.35f)), S(14));
+                }
                 Gradient.Column(dl, new Vector2(x0, y0), new Vector2(x0 + colW, bottom), c, MathF.Min(S(4), colW * 0.5f),
                     brightness: i == hoverIndex ? 1.25f : 1f);
             }
@@ -324,7 +334,9 @@ public static class Charts
     // A row of equal cells, one per attempt or sample, each filled with its tone's color (e.g. clean = Safe, someone
     // died = Danger), `height` px tall (unscaled) across `width` (0 = the content width). Hovering a cell shows
     // `tooltip(i)`. Pair it with LegendItem when the tones need naming.
-    public static void Cells(string id, IReadOnlyList<Tone> cells, float width = 0f, float height = 22f, Func<int, string>? tooltip = null)
+    // `faintNeutral` draws Neutral cells as a faint empty square (a day not played) instead of the neutral fill.
+    public static void Cells(string id, IReadOnlyList<Tone> cells, float width = 0f, float height = 22f, Func<int, string>? tooltip = null,
+        bool faintNeutral = false)
     {
         var w = width > 0 ? width : ImGui.GetContentRegionAvail().X;
         var h = S(height);
@@ -342,14 +354,64 @@ public static class Charts
         for (var i = 0; i < n; i++)
         {
             var x = p.X + i * (cw + gap);
-            var c = ToneColor(cells[i]);
-            dl.AddRectFilled(new Vector2(x, p.Y), new Vector2(x + cw, p.Y + h), Fade(i == hoverIndex ? c : WithAlpha(c, 0.8f)), S(4));
+            var c = faintNeutral && cells[i] == Tone.Neutral ? WithAlpha(Fg, i == hoverIndex ? 0.14f : 0.07f) : ToneColor(cells[i]);
+            dl.AddRectFilled(new Vector2(x, p.Y), new Vector2(x + cw, p.Y + h), Fade(i == hoverIndex || (faintNeutral && cells[i] == Tone.Neutral) ? c : WithAlpha(c, 0.8f)), S(4));
         }
         if (hoverIndex >= 0 && tooltip is not null)
         {
             Ui.Tooltip(tooltip(hoverIndex));
         }
     }
+
+    // ---------- ring ----------
+
+    // A progress ring `radius` px (unscaled) around its centre, filling clockwise from the top to `fill` (0..1) and
+    // moving from its last value: a track, the accent shaded from its light end to its deep end (flat Safe when
+    // complete), `center` in the title font and an optional `caption` under it. Size it with RingSize.
+    public static void Ring(string id, float fill, string center, string? caption = null, float radius = 44f, float thickness = 8f)
+    {
+        var r = S(radius);
+        var th = S(thickness);
+        var p = ImGui.GetCursorScreenPos();
+        var box = new Vector2(r * 2 + th, r * 2 + th);
+        ImGui.Dummy(box);
+        var dl = ImGui.GetWindowDrawList();
+        var c = p + box * 0.5f;
+        dl.AddCircle(c, r, Fade(Track), 64, th);
+        var f = Motion.Follow(id + "##ring", Math.Clamp(fill, 0f, 1f), Motion.CountUp);
+        if (f > 0.001f)
+        {
+            var a0 = -MathF.PI / 2;
+            var a1 = a0 + MathF.Tau * MathF.Max(f, 0.02f);
+            if (fill >= 1f)
+            {
+                dl.PathArcTo(c, r, a0, a1, 64);
+                dl.PathStroke(Fade(Safe), ImDrawFlags.None, th);
+            }
+            else
+            {
+                Gradient.Arc(dl, c, r, a0, a1, th, [new(0f, Fade(AccentText)), new(0.6f, Fade(Accent)), new(1f, Fade(AccentDeep))]);
+            }
+        }
+        float vh;
+        using (Fonts.PushTitle())
+        {
+            var size = ImGui.CalcTextSize(center);
+            vh = size.Y;
+            dl.AddText(new Vector2(c.X - size.X * 0.5f, caption is null ? c.Y - vh * 0.5f : c.Y - vh * 0.62f), Fade(Fg), center);
+        }
+        if (caption is not null)
+        {
+            using (Fonts.PushSmall())
+            {
+                var cs = ImGui.CalcTextSize(caption);
+                dl.AddText(new Vector2(c.X - cs.X * 0.5f, c.Y + vh * 0.38f), Fade(Muted), caption);
+            }
+        }
+    }
+
+    // The square a Ring of this radius and thickness takes (scaled).
+    public static float RingSize(float radius = 44f, float thickness = 8f) => S(radius) * 2 + S(thickness);
 
     // ---------- range chart ----------
 

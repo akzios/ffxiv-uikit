@@ -4,6 +4,29 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.21.0 (2026-12-05)
+
+Additive: the parts Horizon's design canvas called for, so plugins don't draw them themselves.
+
+- `ListRow.Glyph(glyph, uint color)`: a row icon in any color (a plugin's kind tints); `ListRow.Unread(glyph)`: a
+  dashed, unfilled icon for something not read yet.
+- `ListRow.Draw(..., badgeDashed)`, `Badge.Dashed(text)`, `Badge.DrawDashedAt(...)`: the dashed badge for unknowns.
+  `Badge.Pop(id, text, tone)`: a badge that pops in once (a new unlock).
+- `RowFigure(..., Fill)`: a row figure with a progress bar on its second line, moving from its last value.
+- `Progress.Step(state, label, trailing, note)` and `StepState.Unknown` (a dashed ring).
+- `Figure(..., Icon, Fill)`: a page-head tile with a small icon before its label and a bar beside its value.
+- `Charts.Ring(id, fill, center, caption, radius, thickness)` / `RingSize`: a completion ring, shaded, flat Safe when
+  complete. `Charts.Columns(..., glow)`: the highlighted column glows. `Charts.ScoreBar(..., color)`: a flat status
+  color; the line brightens on hover. `Charts.Cells(..., faintNeutral)`: Neutral cells as faint empty squares.
+- `Timeline.Row(...)` and `TimelineNode`: a timeline row with a day column, a rail and a node shaped by how sure the
+  time is.
+- `Motion.Rise(id, index)`: rows rising into place when a page opens. `Ui.Skeleton(size)`: a loading placeholder.
+- `AppBar.Status(..., pulse)`: the dot breathes while reading live. `Rail.Item(..., badgeTip)`: what a badge counts.
+- `SectionList.Draw(..., icons)`: an icon per section. `Ui.DrawDashedRect(...)`. `Theme.Fg2`: secondary text a step
+  brighter than Muted (the rail's labels now use it).
+- `DESIGN.md` §7: kind tints, dashed unknowns, steps with a note, timelines, rows rising in, skeletons; §7b: figures
+  with an icon and a share, the ring.
+
 ## v0.20.0 (2026-12-04)
 
 Accent fills shade, and two parts that plugins drew themselves. One look change: accent bars, meters and columns now

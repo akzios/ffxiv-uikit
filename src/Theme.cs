@@ -71,6 +71,7 @@ public static class Theme
     // text
     public static readonly uint Fg = Rgb(0xe8edf3);
     public static readonly uint Muted = Rgb(0x8d99a8);
+    public static readonly uint Fg2 = Rgb(0xc4ccd6); // secondary text a step brighter than Muted (a reason, a rail label)
     public static readonly uint Faint = Rgb(0x5b6775);
 
     // accent: set by the chosen color theme; see Apply

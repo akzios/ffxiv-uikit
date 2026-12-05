@@ -4,6 +4,22 @@ using Dalamud.Bindings.ImGui;
 
 namespace Noetic.Prism;
 
+// Rows rising into place when a page opens: 10 px up and faded in, `index` × 40 ms after the first (the row order).
+// Wrap a row: using (Motion.Rise($"##rise{id}", i)) { ListRow.Draw(...); }. The layout doesn't move: the row is drawn
+// lower and the cursor put back.
+public readonly struct RiseScope : IDisposable
+{
+    private readonly float _dy;
+
+    internal RiseScope(float dy) => _dy = dy;
+
+    public void Dispose()
+    {
+        ImGui.PopStyleVar();
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() - _dy);
+    }
+}
+
 // Easing curves: t in 0..1.
 public static class Ease
 {
@@ -96,6 +112,16 @@ public static class Motion
         }
         var t = Get(id);
         return Ease.OutCubic((float)((Now - t.First - delay) / Math.Max(0.001f, duration)));
+    }
+
+    // A row rising into place (see RiseScope): 10 px and a fade, `index` × 40 ms after the first row (capped at 12).
+    public static RiseScope Rise(string id, int index)
+    {
+        var t = Appear(id + "##rise", 0.06f + Math.Min(index, 12) * 0.04f);
+        var dy = Theme.S(10) * (1 - t);
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (0.001f + 0.999f * t));
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + dy);
+        return new RiseScope(dy);
     }
 
     // `value` counted up from 0 when `id` appears (headline numbers only: two or three on a page).

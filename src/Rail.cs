@@ -68,7 +68,9 @@ public static class Rail
     // One page: 34 px, the icon, the name and an optional count badge on the right. Active: a soft accent fill with
     // the icon in the accent. Collapsed: the icon centred, the name as a tooltip, the badge as a dot. Returns true when
     // clicked.
-    public static bool Item(string id, FontAwesomeIcon icon, string label, bool active, bool collapsed, string? badge = null, Tone badgeTone = Tone.Accent)
+    // `badgeTip` says what the badge counts ("5 open before their reset"), shown when the row is hovered.
+    public static bool Item(string id, FontAwesomeIcon icon, string label, bool active, bool collapsed, string? badge = null, Tone badgeTone = Tone.Accent,
+        string? badgeTip = null)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var h = S(34);
@@ -80,7 +82,11 @@ public static class Rail
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
             if (collapsed)
             {
-                Ui.Tooltip(badge is null ? label : $"{label} · {badge}");
+                Ui.Tooltip(badge is null ? label : $"{label} · {badgeTip ?? badge}");
+            }
+            else if (badge is not null && badgeTip is { Length: > 0 })
+            {
+                Ui.Tooltip(badgeTip);
             }
         }
         var dl = ImGui.GetWindowDrawList();
@@ -131,7 +137,7 @@ public static class Rail
         {
             var tsz = ImGui.CalcTextSize(label);
             var x = p.X + S(36);
-            dl.AddText(new Vector2(x, p.Y + (h - tsz.Y) * 0.5f), Fade(active ? Fg : hovered ? Fg : Theme.Rgb(0xc4ccd6)), Ui.Fit(label, right - x));
+            dl.AddText(new Vector2(x, p.Y + (h - tsz.Y) * 0.5f), Fade(active ? Fg : hovered ? Fg : Fg2), Ui.Fit(label, right - x));
         }
         return clicked;
     }

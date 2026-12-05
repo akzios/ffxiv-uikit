@@ -1124,6 +1124,58 @@ public static class Ui
     }
 
     // A 1 px dashed outline of a pill (fully rounded ends) from `min` to `max`, in `color` (faded for disabled).
+    // A placeholder in the shape of what is loading (a row, a tile, a chart): a rounded block with a soft light
+    // sweeping across it. Show it only when a read takes longer than about 300 ms, so a quick read never flickers.
+    public static void Skeleton(Vector2 size, float rounding = 8f)
+    {
+        var w = size.X > 0 ? size.X : ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(w, size.Y));
+        var dl = ImGui.GetWindowDrawList();
+        var max = p + new Vector2(w, size.Y);
+        dl.AddRectFilled(p, max, Fade(WithAlpha(Fg, 0.05f)), S(rounding));
+        if (!Motion.Enabled)
+        {
+            return;
+        }
+        var t = Motion.Pulse(1.4f);
+        var band = MathF.Min(S(160), w * 0.5f);
+        var cx = p.X - band + (w + band * 2) * t;
+        dl.PushClipRect(p, max, true);
+        Gradient.Horizontal(dl, new Vector2(cx - band, p.Y), new Vector2(cx, max.Y), WithAlpha(Fg, 0f), Fade(WithAlpha(Fg, 0.05f)));
+        Gradient.Horizontal(dl, new Vector2(cx, p.Y), new Vector2(cx + band, max.Y), Fade(WithAlpha(Fg, 0.05f)), WithAlpha(Fg, 0f));
+        dl.PopClipRect();
+    }
+
+    // A dashed rounded box outline (something not read yet): dashes along the straight edges, solid corner arcs.
+    public static void DrawDashedRect(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color, float rounding)
+    {
+        color = Fade(color);
+        var dash = S(4);
+        var r = MathF.Min(rounding, MathF.Min(max.X - min.X, max.Y - min.Y) * 0.5f);
+        for (var x = min.X + r; x < max.X - r; x += dash * 2)
+        {
+            var e = MathF.Min(x + dash, max.X - r);
+            dl.AddLine(new Vector2(x, min.Y), new Vector2(e, min.Y), color);
+            dl.AddLine(new Vector2(x, max.Y - 1), new Vector2(e, max.Y - 1), color);
+        }
+        for (var y = min.Y + r; y < max.Y - r; y += dash * 2)
+        {
+            var e = MathF.Min(y + dash, max.Y - r);
+            dl.AddLine(new Vector2(min.X, y), new Vector2(min.X, e), color);
+            dl.AddLine(new Vector2(max.X - 1, y), new Vector2(max.X - 1, e), color);
+        }
+        void Corner(Vector2 c, float a0)
+        {
+            dl.PathArcTo(c, r - 0.5f, a0, a0 + MathF.PI * 0.5f, 6);
+            dl.PathStroke(color, ImDrawFlags.None, 1f);
+        }
+        Corner(new Vector2(min.X + r, min.Y + r), MathF.PI);
+        Corner(new Vector2(max.X - r, min.Y + r), MathF.PI * 1.5f);
+        Corner(new Vector2(max.X - r, max.Y - r), 0f);
+        Corner(new Vector2(min.X + r, max.Y - r), MathF.PI * 0.5f);
+    }
+
     public static void DrawDashedPill(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color)
     {
         color = Fade(color);

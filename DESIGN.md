@@ -98,6 +98,18 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
 - Tones: Accent = the main action and counts; Safe = done, met; Warn = needs you; Danger = destructive, Stop,
   failed; Info = neutral status.
 - Status color always comes with a word or an icon (a "target met" line, not a dot alone).
+- **An icon's tint says what kind of thing it is, never its state.** A plugin keeps its kind colors in its own colors
+  file and draws them with `ListRow.Glyph(glyph, color)`; the state is a word in the badge.
+- **Unknown is dashed, never "not done".** Something the tool hasn't read or can't check gets a dashed badge
+  (`Badge.Dashed`, `ListRow.Draw(..., badgeDashed: true)`), a dashed icon (`ListRow.Unread`) or a dashed step
+  (`StepState.Unknown`). It never counts as missing.
+- **A step can say where you are.** `Progress.Step(state, label, trailing, note)`: the note line under the label gives
+  the value the step is measured against ("You're Carpenter 24 · read live").
+- **Timelines say how sure they are.** `Timeline.Row`: a day column, a rail, and a node shaped by how the time is
+  known (a dot seen happen, a dashed ring for a window, a square for "already there", dotted for imported); the badge
+  says it in words too. A milestone row is tinted from the left.
+- **Rows rise in when a page opens**, 40 ms apart (`Motion.Rise`); nothing else on a list moves on open.
+- **Loading shows the shape of what's coming** (`Ui.Skeleton`), and only after about 300 ms.
 
 ## 7b. Depth and fills
 
@@ -113,6 +125,8 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
   card holding rows and buttons stays put; its rows carry hover and selection (`RowLook`).
 - **Colors come from the theme.** Blend with `Theme.Mix`, brighten with `Theme.Brighten`, deepen the accent with
   `AccentDeep`. No hand-written color math.
+- **Figures can carry a picture and a share.** `Figure(..., Icon, Fill)`: a small icon before the label and a short bar
+  beside the value; a list row's figure can be a bar too (`RowFigure(..., Fill)`). A completion ring is `Charts.Ring`.
 - **Menus fit their rows.** `ContextMenu` and `Ui.MenuRow` grow to the longest row; give a long menu a `maxHeight` so it
   scrolls and opens on its current row; counts go in `count`, not in the label.
 

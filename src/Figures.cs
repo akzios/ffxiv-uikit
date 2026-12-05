@@ -8,8 +8,10 @@ namespace Noetic.Prism;
 // how sure it is ("live", "2 h ago", "estimate"). Never shows an estimate as a fact: the caption carries it.
 // `Text` shows a word value ("Not yet", a mechanic's name) in the strong body font instead of large mono figures,
 // sitting on the same baseline, shortened with an ellipsis when it does not fit.
+// `Icon` draws a small picture before the label (what the figure is about); `Fill` 0..1 a short bar beside the value
+// (-1: none), for a share ("61%" collected) or how far into a period.
 public readonly record struct Figure(string Label, string Value, string? Caption = null, uint ValueColor = 0, uint CaptionColor = 0, bool Gil = false,
-    bool Text = false);
+    bool Text = false, IconDrawer? Icon = null, float Fill = -1f);
 
 // The page header of the redesign: title and one muted line on the left, up to four figure tiles on the right.
 public static class PageHead
@@ -105,8 +107,15 @@ public static class PageHead
         var inner = size.X - S(Space.Md) * 2;
         using (Fonts.PushSmall())
         {
-            dl.AddText(new Vector2(x, y), Fade(Muted), Ui.Fit(f.Label, inner));
-            y += ImGui.GetTextLineHeight();
+            var lx = x;
+            if (f.Icon is { } icon)
+            {
+                var isz = ImGui.GetTextLineHeight() + S(2);
+                icon(dl, new Vector2(x, y - S(1)), isz);
+                lx += isz + S(Space.Xs) + S(2);
+            }
+            dl.AddText(new Vector2(lx, y), Fade(Muted), Ui.Fit(f.Label, inner - (lx - x)));
+            y += ImGui.GetTextLineHeight() + (f.Icon is null ? 0 : S(2));
         }
         if (f.Text)
         {
@@ -127,6 +136,23 @@ public static class PageHead
         {
             var value = Ui.Fit(f.Value, inner - (f.Gil ? Gil.UnitWidth : 0));
             dl.AddText(new Vector2(x, y), Fade(f.ValueColor == 0 ? Fg : f.ValueColor), value);
+            if (f.Fill >= 0)
+            {
+                // a short bar after the value, centred on its line
+                var vx = x + ImGui.CalcTextSize(value).X + S(Space.Sm);
+                var bh = S(5);
+                var by = y + (ImGui.GetTextLineHeight() - bh) * 0.5f;
+                var bw = x + inner - vx;
+                if (bw > S(16))
+                {
+                    dl.AddRectFilled(new Vector2(vx, by), new Vector2(vx + bw, by + bh), Fade(Track), bh * 0.5f);
+                    var fill = Math.Clamp(f.Fill, 0f, 1f);
+                    if (fill > 0.001f)
+                    {
+                        Gradient.Fill(dl, new Vector2(vx, by), new Vector2(vx + MathF.Max(bh, bw * fill), by + bh), Accent, bh * 0.5f);
+                    }
+                }
+            }
             if (f.Gil)
             {
                 Gil.DrawUnitAt(dl, new Vector2(x + ImGui.CalcTextSize(value).X, y));

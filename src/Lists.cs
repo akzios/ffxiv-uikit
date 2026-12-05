@@ -128,7 +128,8 @@ public static class ListRow
     // shorter (44 px). The last item is the row, so ImGui.IsItemHovered() after the call is the row's hover (for a
     // hover card). Returns true when clicked.
     public static bool Draw(string id, bool selected, IconDrawer? icon, string title, string? sub, uint subColor,
-        System.Collections.Generic.IReadOnlyList<RowFigure> figures, string? badge = null, Tone badgeTone = Tone.Neutral, float height = 0f)
+        System.Collections.Generic.IReadOnlyList<RowFigure> figures, string? badge = null, Tone badgeTone = Tone.Neutral, float height = 0f,
+        bool badgeDashed = false)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var h = height > 0 ? height : Height;
@@ -165,7 +166,7 @@ public static class ListRow
             smallH = ImGui.GetTextLineHeight();
         }
         var hasSub = sub is { Length: > 0 };
-        var twoLines = hasSub || System.Linq.Enumerable.Any(figures, f => f.Caption is { Length: > 0 });
+        var twoLines = hasSub || System.Linq.Enumerable.Any(figures, f => f.Caption is { Length: > 0 } || f.Fill >= 0);
         var top = p.Y + (h - bodyH - (twoLines ? smallH + S(2) : 0)) * 0.5f;
         var subY = top + bodyH + S(2);
         var mid = p.Y + (h - bodyH) * 0.5f;
@@ -188,8 +189,8 @@ public static class ListRow
                     cw = ImGui.CalcTextSize(caption).X;
                 }
             }
-            var colW = MathF.Max(MathF.Max(vw, cw), f.Width > 0 ? S(f.Width) : 0f);
-            var vy = caption.Length > 0 ? top : mid;
+            var colW = MathF.Max(MathF.Max(vw, cw), f.Width > 0 ? S(f.Width) : f.Fill >= 0 ? S(64) : 0f);
+            var vy = caption.Length > 0 || f.Fill >= 0 ? top : mid;
             using (Fonts.PushMono())
             {
                 var color = f.Color == 0 ? Fg : f.Color;
@@ -209,6 +210,19 @@ public static class ListRow
                     dl.AddText(new Vector2(rightEdge - cw, subY), Fade(f.CaptionColor == 0 ? Muted : f.CaptionColor), caption);
                 }
             }
+            else if (f.Fill >= 0)
+            {
+                // a progress figure: a 4 px bar on the second line, under the value, moving from its last value
+                var bh = S(4);
+                var by = subY + (smallH - bh) * 0.5f;
+                var bmin = new Vector2(rightEdge - colW, by);
+                dl.AddRectFilled(bmin, new Vector2(rightEdge, by + bh), Fade(Track), bh * 0.5f);
+                var fill = Motion.Follow(id + "##fill", Math.Clamp(f.Fill, 0f, 1f), Motion.Fill);
+                if (fill > 0.001f)
+                {
+                    Gradient.Fill(dl, bmin, new Vector2(bmin.X + MathF.Max(bh, colW * fill), by + bh), f.Color == 0 ? Accent : f.Color, bh * 0.5f);
+                }
+            }
             rightEdge -= colW + S(Space.Lg);
         }
 
@@ -220,7 +234,14 @@ public static class ListRow
                 bw = ImGui.CalcTextSize(badge).X + S(16);
             }
             var bh = Badge.HeightAt(true);
-            Badge.DrawAt(dl, new Vector2(rightEdge - bw, p.Y + (h - bh) * 0.5f), badge, badgeTone, roomy: true);
+            if (badgeDashed)
+            {
+                Badge.DrawDashedAt(dl, new Vector2(rightEdge - bw, p.Y + (h - bh) * 0.5f), badge, roomy: true);
+            }
+            else
+            {
+                Badge.DrawAt(dl, new Vector2(rightEdge - bw, p.Y + (h - bh) * 0.5f), badge, badgeTone, roomy: true);
+            }
             rightEdge -= bw + S(Space.Md);
         }
 
@@ -246,6 +267,33 @@ public static class ListRow
             var scale = 0.85f;
             var gs = ImGui.CalcTextSize(text) * scale;
             dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(ToneColor(tone)), text);
+        }
+    };
+
+    // The glyph in any color on that color's soft fill: a row icon tinted by what kind of thing it is (a plugin's own
+    // kind colors), where Glyph(glyph, tone) tints by a status tone.
+    public static IconDrawer Glyph(FontAwesomeIcon glyph, uint color) => (dl, pos, size) =>
+    {
+        dl.AddRectFilled(pos, pos + new Vector2(size, size), Fade(WithAlpha(color, 0.15f)), S(8));
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var text = glyph.ToIconString();
+            var scale = 0.85f;
+            var gs = ImGui.CalcTextSize(text) * scale;
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(color), text);
+        }
+    };
+
+    // Something not read yet: the glyph in Muted inside a dashed outline, no fill (unknown, never "missing").
+    public static IconDrawer Unread(FontAwesomeIcon glyph) => (dl, pos, size) =>
+    {
+        Ui.DrawDashedRect(dl, pos, pos + new Vector2(size, size), WithAlpha(Fg, 0.3f), S(8));
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var text = glyph.ToIconString();
+            var scale = 0.85f;
+            var gs = ImGui.CalcTextSize(text) * scale;
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(Muted), text);
         }
     };
 
@@ -280,7 +328,10 @@ public static class ListRow
 // changed.
 public static class SectionList
 {
-    public static bool Draw(string id, string[] names, string[] subs, ref int index)
+    public static bool Draw(string id, string[] names, string[] subs, ref int index) => Draw(id, names, subs, ref index, null);
+
+    // The same with a 30 px icon before each section's name (`icons[i]`, null for none).
+    public static bool Draw(string id, string[] names, string[] subs, ref int index, IconDrawer?[]? icons)
     {
         var changed = false;
         var w = ImGui.GetContentRegionAvail().X;
@@ -313,7 +364,13 @@ public static class SectionList
                 ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
             }
             var x = p.X + S(Space.Md);
-            var tw = w - S(Space.Md) * 2;
+            if (icons is not null && i < icons.Length && icons[i] is { } icon)
+            {
+                var size = S(30);
+                icon(dl, new Vector2(x, p.Y + (h - size) * 0.5f), size);
+                x += size + S(Space.Md);
+            }
+            var tw = w - (x - p.X) - S(Space.Md);
             dl.AddText(new Vector2(x, p.Y + S(Space.Sm)), Fade(Fg), Ui.Fit(names[i], tw));
             if (i < subs.Length && subs[i].Length > 0)
             {
@@ -678,4 +735,6 @@ public static class BarRow
 
 // One right-hand column of a ListRow: a value in mono (with the gil coin when `Gil`) over an optional small caption.
 // `Width` (unscaled px, 0: fit) keeps a column the same width on every row. Color 0: Fg (value), Muted (caption).
-public readonly record struct RowFigure(string Value, string? Caption = null, uint Color = 0, uint CaptionColor = 0, bool Gil = false, float Width = 0f);
+// `Fill` 0..1 draws a progress bar on the second line instead of a caption (-1: none); `Color` then tints the bar.
+public readonly record struct RowFigure(string Value, string? Caption = null, uint Color = 0, uint CaptionColor = 0, bool Gil = false, float Width = 0f,
+    float Fill = -1f);

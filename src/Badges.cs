@@ -36,6 +36,65 @@ public static class Badge
         ImGui.Dummy(new Vector2(w, lineH));
     }
 
+    // A dashed badge: something unknown ("Not read yet", "Can't check"), never shown as a state like "not done".
+    public static void Dashed(string text)
+    {
+        var lineH = ImGui.GetTextLineHeight();
+        var p = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        float w;
+        using (Fonts.PushSmallStrong())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var h = ts.Y + S(Space.Xs);
+            w = ts.X + 2 * S(Space.Sm);
+            var top = p.Y + (lineH - h) * 0.5f;
+            Ui.DrawDashedPill(dl, new Vector2(p.X, top), new Vector2(p.X + w, top + h), WithAlpha(Fg, 0.35f));
+            dl.AddText(new Vector2(p.X + S(Space.Sm), top + (h - ts.Y) * 0.5f), Fade(Fg2), text);
+        }
+        ImGui.Dummy(new Vector2(w, lineH));
+    }
+
+    // The dashed badge drawn with the draw list (as DrawAt). Returns the x after it.
+    public static float DrawDashedAt(ImDrawListPtr dl, Vector2 p, string text, bool roomy = false)
+    {
+        using (Fonts.PushSmallStrong())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var pad = roomy ? new Vector2(S(8), S(3)) : new Vector2(S(6), S(2));
+            var size = ts + pad * 2;
+            Ui.DrawDashedPill(dl, p, p + size, WithAlpha(Fg, 0.35f));
+            dl.AddText(p + pad, Fade(Fg2), text);
+            return p.X + size.X + S(Space.Xs);
+        }
+    }
+
+    // A badge that pops in once (grows past full size and settles) the first time `id` is drawn: a new unlock.
+    public static void Pop(string id, string text, Tone tone)
+    {
+        var t = Motion.Appear(id + "##pop", 0.1f, Motion.Enter);
+        var scale = t < 0.7f ? t / 0.7f * 1.15f : 1.15f - 0.15f * ((t - 0.7f) / 0.3f);
+        var lineH = ImGui.GetTextLineHeight();
+        var p = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        float w;
+        using (Fonts.PushSmallStrong())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var h = ts.Y + S(Space.Xs);
+            w = ts.X + 2 * S(Space.Sm);
+            var c = new Vector2(p.X + w * 0.5f, p.Y + lineH * 0.5f);
+            var half = new Vector2(w, h) * 0.5f * scale;
+            var a = Math.Clamp(t * 1.5f, 0f, 1f);
+            dl.AddRectFilled(c - half, c + half, Fade(WithAlpha(ToneFill(tone), ((ToneFill(tone) >> 24) / 255f) * a)), half.Y);
+            if (scale > 0.6f)
+            {
+                dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, c - ts * 0.5f * scale, Fade(WithAlpha(ToneColor(tone), a)), text);
+            }
+        }
+        ImGui.Dummy(new Vector2(w, lineH));
+    }
+
     // Height of a badge drawn with DrawAt (`roomy` as passed there).
     public static float HeightAt(bool roomy = false)
     {

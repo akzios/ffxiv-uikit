@@ -15,6 +15,7 @@ public enum StepState
     Next,
     Skipped,
     Failed,
+    Unknown, // can't be checked: a dashed ring, never shown as not done
 }
 
 // Progress for running jobs: a thin bar and a list of steps (done with a check, current with a ring, next as a dot).
@@ -89,14 +90,23 @@ public static class Progress
     }
 
     // One step row: a state mark, the label (Fg for done and current, Muted otherwise) and an optional trailing note.
-    public static void Step(StepState state, string label, string? trailing = null)
+    // `note` adds a muted line under the label ("You're Carpenter 24 · read live"); the mark stays on the label's line.
+    public static void Step(StepState state, string label, string? trailing = null, string? note = null)
     {
         var w = ImGui.GetContentRegionAvail().X;
-        var h = S(26);
+        float noteH = 0;
+        if (note is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                noteH = ImGui.GetTextLineHeight() + S(1);
+            }
+        }
+        var h = S(26) + noteH;
         var p = ImGui.GetCursorScreenPos();
         ImGui.Dummy(new Vector2(w, h));
         var dl = ImGui.GetWindowDrawList();
-        var cy = p.Y + h * 0.5f;
+        var cy = p.Y + S(13);
         var mark = new Vector2(p.X + S(7), cy);
         switch (state)
         {
@@ -115,6 +125,13 @@ public static class Progress
             case StepState.Current:
                 dl.AddCircle(mark, S(5), Fade(AccentText), 0, S(2));
                 break;
+            case StepState.Unknown:
+                for (var i = 0; i < 8; i += 2)
+                {
+                    dl.PathArcTo(mark, S(5), MathF.Tau * i / 8f, MathF.Tau * (i + 1) / 8f, 4);
+                    dl.PathStroke(Fade(WithAlpha(Fg, 0.4f)), ImDrawFlags.None, S(1.5f));
+                }
+                break;
             default:
                 dl.AddCircleFilled(mark, S(3), Fade(Track));
                 break;
@@ -129,8 +146,15 @@ public static class Progress
                 dl.AddText(new Vector2(p.X + w - trailW, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(Muted), trailing);
             }
         }
-        var color = state is StepState.Done or StepState.Current ? Fg : Muted;
+        var color = state is StepState.Done or StepState.Current ? Fg : state == StepState.Unknown ? Fg2 : Muted;
         dl.AddText(new Vector2(x, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(color), Ui.Fit(label, w - (x - p.X) - trailW - S(Space.Sm)));
+        if (noteH > 0)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, cy + S(8)), Fade(Muted), Ui.Fit(note!, w - (x - p.X)));
+            }
+        }
     }
 }
 
