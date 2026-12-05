@@ -92,12 +92,16 @@ public static class Card
             var dl = ImGui.GetWindowDrawList();
             var min = ImGui.GetWindowPos();
             var max = min + ImGui.GetWindowSize();
+            // the card's own box: the child's clip stops short of its sides (half its padding), which would cut the
+            // glow in a hard line and hide the edge's sides
+            dl.PushClipRect(min, max, false);
             if (glow)
             {
                 Glow(dl, min, max);
             }
             dl.AddRect(min, max, Fade(CardBorder), S(Radius));
             Gradient.EdgeLine(dl, min.X + S(Radius), max.X - S(Radius), min.Y, Fade(WithAlpha(AccentText, 0.35f)));
+            dl.PopClipRect();
             if (appear < 1f)
             {
                 ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (1f - appear) * S(Motion.EnterOffset));

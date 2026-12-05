@@ -4,6 +4,12 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.23.1 (2026-12-05)
+
+A fix: a card's glow and edge are no longer cut short at its sides. A child window clips half its padding in from
+each side, so the hero glow (brightest at the left edge) stopped in a hard line and the faint edge lost its sides;
+`Card.Begin` now draws them over the card's whole box.
+
 ## v0.23.0 (2026-12-05)
 
 Cards get a faint edge, the hero glow turns round, and parts plugins drew themselves. Look changes: every card has a
