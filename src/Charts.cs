@@ -95,11 +95,60 @@ public static class Charts
         }
     }
 
+    // A meter with its figure on the same line, right-aligned (slots "18/25", a condition "82%"): `p` is the top of the
+    // line, `width` holds both. The figure is in Mono (or Small when `mono` is false); `valueWidth` (scaled, 0 = the
+    // figure's own) reserves a column for it so meters line up across rows. `b` / `colorB` as DrawMeter.
+    public static void DrawMeterValue(ImDrawListPtr dl, Vector2 p, float width, float a, uint colorA, string value, uint valueColor = 0,
+        bool mono = true, float valueWidth = 0f, float b = 0f, uint colorB = 0)
+    {
+        using var font = mono ? Fonts.PushMono() : Fonts.PushSmall();
+        var vw = ImGui.CalcTextSize(value).X;
+        var lh = ImGui.GetTextLineHeight();
+        var column = MathF.Max(vw, valueWidth);
+        var barW = MathF.Max(S(20), width - column - S(Space.Sm));
+        DrawMeter(dl, new Vector2(p.X, p.Y + (lh - S(Space.Xs)) * 0.5f), barW, a, colorA, b, colorB);
+        dl.AddText(new Vector2(p.X + width - vw, p.Y), Fade(valueColor == 0 ? Muted : valueColor), value);
+    }
+
+    // A label and its figure on one line (small text: the label in Fg, the figure right-aligned in `valueColor`), and a
+    // meter under them (a page of slots, a share). `p` is the top-left; returns the height it took.
+    public static float DrawMeterUnder(ImDrawListPtr dl, Vector2 p, float width, string label, string value, float a, uint colorA,
+        uint valueColor = 0, float b = 0f, uint colorB = 0)
+    {
+        using var font = Fonts.PushSmall();
+        var lh = ImGui.GetTextLineHeight();
+        var vw = ImGui.CalcTextSize(value).X;
+        dl.AddText(p, Fade(Fg), Ui.Fit(label, width - vw - S(Space.Xs)));
+        dl.AddText(p + new Vector2(width - vw, 0), Fade(valueColor == 0 ? Muted : valueColor), value);
+        DrawMeter(dl, p + new Vector2(0, lh + S(Space.Xs)), width, a, colorA, b, colorB);
+        return lh + S(Space.Xs) * 2;
+    }
+
+    // ---------- trend mark ----------
+
+    // A small filled triangle centred on `center`, pointing up (a rise) or down (a fall), `size` px (scaled) from its
+    // centre to a corner: the direction beside a change, in the change's color.
+    public static void TrendMark(ImDrawListPtr dl, Vector2 center, bool up, uint color, float size = 4f)
+    {
+        var a = S(size);
+        var c = Fade(color);
+        if (up)
+        {
+            dl.AddTriangleFilled(center + new Vector2(-a, a * 0.6f), center + new Vector2(a, a * 0.6f), center + new Vector2(0, -a * 0.8f), c);
+        }
+        else
+        {
+            dl.AddTriangleFilled(center + new Vector2(-a, -a * 0.6f), center + new Vector2(a, -a * 0.6f), center + new Vector2(0, a * 0.8f), c);
+        }
+    }
+
     // ---------- sparkline ----------
 
     // A small trend line (oldest to newest) with a faint fill below and a dot on the latest value. Hovering shows the
-    // nearest point; `tooltip` (optional) gives its text, otherwise the value.
-    public static void Sparkline(string id, IReadOnlyList<long> values, Vector2 size, uint color, Func<int, string>? tooltip = null)
+    // nearest point; `tooltip` (optional) gives its text, otherwise the value. `reference` (a usual value, a median)
+    // draws a faint dashed line at that value when it falls inside the line's range.
+    public static void Sparkline(string id, IReadOnlyList<long> values, Vector2 size, uint color, Func<int, string>? tooltip = null,
+        long? reference = null)
     {
         var p = ImGui.GetCursorScreenPos();
         ImGui.InvisibleButton(id, size);
@@ -122,6 +171,14 @@ public static class Charts
 
         var dl = ImGui.GetWindowDrawList();
         var bottom = p.Y + size.Y - inset;
+        if (reference is { } refValue && refValue >= lo && refValue <= hi)
+        {
+            var ry = p.Y + inset + h * (1 - (float)(refValue - lo) / span);
+            for (var x = p.X + inset; x < p.X + size.X - inset; x += S(7))
+            {
+                dl.AddLine(new Vector2(x, ry), new Vector2(MathF.Min(x + S(3), p.X + size.X - inset), ry), Fade(Faint), S(1));
+            }
+        }
         var fill = Fade(WithAlpha(color, 0.12f));
         for (var i = 1; i < n; i++)
         {

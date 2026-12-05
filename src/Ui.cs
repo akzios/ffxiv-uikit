@@ -786,6 +786,43 @@ public static class Ui
         return ImGui.CalcTextSize(label).X + 2 * S(14);
     }
 
+    // A Button with an icon before its label ("Settings" with a cog), the pair centred. The label is also its ID, so
+    // two on one window need different labels.
+    public static bool Button(string label, FontAwesomeIcon icon, bool primary = false, float width = 0f)
+    {
+        var w = width > 0 ? width : ButtonWidth(label, icon);
+        var clicked = Button("##" + label, primary, w);
+        var min = ImGui.GetItemRectMin();
+        var h = ImGui.GetItemRectSize().Y;
+        var dl = ImGui.GetWindowDrawList();
+        var ink = Fade(primary ? AccentInk : Fg);
+        float iconW;
+        string glyph = icon.ToIconString();
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            iconW = ImGui.CalcTextSize(glyph).X;
+        }
+        using var font = Fonts.PushStrong();
+        var x = min.X + (w - iconW - S(Space.Sm) - ImGui.CalcTextSize(label).X) * 0.5f;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            dl.AddText(new Vector2(x, min.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), ink, glyph);
+        }
+        dl.AddText(new Vector2(x + iconW + S(Space.Sm), min.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), ink, label);
+        return clicked;
+    }
+
+    // Width of a Button with an icon.
+    public static float ButtonWidth(string label, FontAwesomeIcon icon)
+    {
+        float iconW;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            iconW = ImGui.CalcTextSize(icon.ToIconString()).X;
+        }
+        return ButtonWidth(label) + iconW + S(Space.Sm);
+    }
+
     // A popup's or callout's closing row, right-aligned in the available width: the cancel as a TextButton, then the
     // confirm (accent, or the danger color when it destroys something; its label says what happens). While `enabled`
     // is false the confirm is greyed and `why` shows on hover. Returns 1 for the confirm, -1 for the cancel, 0 otherwise.
@@ -1206,10 +1243,10 @@ public static class Ui
 
     // ---------- pills ----------
 
-    // Width of a Pill with this label (current font) and optional count.
-    public static float PillWidth(string label, int? count = null)
+    // Width of a Pill with this label (current font), optional count and status dot.
+    public static float PillWidth(string label, int? count = null, bool dot = false)
     {
-        var w = S(Space.Md) * 2 + ImGui.CalcTextSize(label).X;
+        var w = S(Space.Md) * 2 + ImGui.CalcTextSize(label).X + (dot ? PillDotW : 0f);
         if (count is { } c)
         {
             using (Fonts.PushMono())
@@ -1220,14 +1257,18 @@ public static class Ui
         return w;
     }
 
+    // The room a pill's status dot takes before its label: the 8 px dot and a gap.
+    private static float PillDotW => S(8) + S(Space.Sm);
+
     // A rounded clickable pill of ControlHeight: the label in the current font and an optional muted mono count after
-    // it. `style` picks the look (see PillStyle). Returns true when clicked; the caller keeps the state.
-    public static bool Pill(string id, string label, int? count = null, PillStyle style = PillStyle.Plain)
+    // it. `style` picks the look (see PillStyle). `dot` (a color, 0 for none) puts a status dot before the label: a tab
+    // for something that is on (Accent) or off (Track). Returns true when clicked; the caller keeps the state.
+    public static bool Pill(string id, string label, int? count = null, PillStyle style = PillStyle.Plain, uint dot = 0)
     {
         var h = ControlHeight;
         var pad = S(Space.Md);
         var labelW = ImGui.CalcTextSize(label).X;
-        var w = PillWidth(label, count);
+        var w = PillWidth(label, count, dot != 0);
         var p = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
         var hovered = ImGui.IsItemHovered();
@@ -1271,12 +1312,18 @@ public static class Ui
                 break;
         }
         var muted = style is PillStyle.Dashed or PillStyle.Ghost;
-        dl.AddText(new Vector2(p.X + pad, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(muted ? Muted : Fg), label);
+        var lx = p.X + pad;
+        if (dot != 0)
+        {
+            dl.AddCircleFilled(new Vector2(lx + S(4), p.Y + h * 0.5f), S(4), Fade(dot));
+            lx += PillDotW;
+        }
+        dl.AddText(new Vector2(lx, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(muted ? Muted : Fg), label);
         if (count is { } c)
         {
             using (Fonts.PushMono())
             {
-                dl.AddText(new Vector2(p.X + pad + labelW + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), c.ToString());
+                dl.AddText(new Vector2(lx + labelW + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), c.ToString());
             }
         }
         return clicked;
@@ -1304,6 +1351,103 @@ public static class Ui
         Gradient.Horizontal(dl, new Vector2(cx - band, p.Y), new Vector2(cx, max.Y), WithAlpha(Fg, 0f), Fade(WithAlpha(Fg, 0.05f)));
         Gradient.Horizontal(dl, new Vector2(cx, p.Y), new Vector2(cx + band, max.Y), Fade(WithAlpha(Fg, 0.05f)), WithAlpha(Fg, 0f));
         dl.PopClipRect();
+    }
+
+    // A tile to tick (a job to include in a run): a tick box, the title in small strong text and a figure in Mono under
+    // it, `note` on hover. An accent tint and edge while on. Click to include or leave it out. `badge` (a short marker,
+    // in `badgeTone`) sits after the figure when it fits.
+    public static void CheckTile(string id, Vector2 size, string title, string value, string note, ref bool on, string? badge = null, Tone badgeTone = Tone.Warn)
+    {
+        var (w, h) = (size.X, size.Y);
+        var p = ImGui.GetCursorScreenPos();
+        if (ImGui.InvisibleButton(id, new Vector2(w, h)))
+        {
+            on = !on;
+        }
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            ImGui.SetTooltip(note);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + new Vector2(w, h), Fade(on ? AccentSoft : FrameHover), S(8));
+        if (on || hovered)
+        {
+            dl.AddRect(p, p + new Vector2(w, h), Fade(WithAlpha(AccentText, on ? 0.45f : 0.2f)), S(8));
+        }
+        var x = p.X + S(Space.Sm) + S(2);
+        var box = S(14);
+        float titleH, valueH;
+        using (Fonts.PushSmallStrong())
+        {
+            titleH = ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushMono())
+        {
+            valueH = ImGui.GetTextLineHeight();
+        }
+        var y = p.Y + (h - titleH - valueH) * 0.5f;
+        var by = p.Y + (h - box) * 0.5f;
+        DrawCheckAt(dl, new Vector2(x, by), box, on);
+        var tx = x + box + S(Space.Sm);
+        var room = w - (tx - p.X) - S(Space.Sm);
+        using (Fonts.PushSmallStrong())
+        {
+            dl.AddText(new Vector2(tx, y), Fade(on ? Fg : Muted), Fit(title, room));
+        }
+        using (Fonts.PushMono())
+        {
+            var shown = Fit(value, room);
+            dl.AddText(new Vector2(tx, y + titleH), Fade(on ? Fg2 : Faint), shown);
+            if (badge is not null)
+            {
+                // a marker beside the figure (a first run), drawn only when it fits
+                var bx = tx + ImGui.CalcTextSize(shown).X + S(Space.Xs);
+                Badge.DrawAt(dl, new Vector2(bx, y + titleH + (valueH - Badge.HeightAt()) * 0.5f), badge, badgeTone, p.X + w - S(Space.Sm));
+            }
+        }
+    }
+
+    // A key cap at a position: a short code (a sector letter, a hotkey) in small strong text on an Inset fill with a
+    // Stroke edge, at least square. Returns its width, for the next one beside it.
+    public static float KeyCapAt(ImDrawListPtr dl, Vector2 p, string text)
+    {
+        using (Fonts.PushSmallStrong())
+        {
+            var tw = ImGui.CalcTextSize(text).X;
+            var ch = S(18);
+            var cw = MathF.Max(ch, tw + S(6));
+            dl.AddRectFilled(p, p + new Vector2(cw, ch), Fade(Inset), S(5));
+            dl.AddRect(p, p + new Vector2(cw, ch), Fade(Stroke), S(5));
+            dl.AddText(new Vector2(p.X + (cw - tw) * 0.5f, p.Y + (ch - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg), text);
+            return cw;
+        }
+    }
+
+    // A tick box at a position, for rows that draw their own layout (a list of things to tick): on, an accent square
+    // with the tick drawn as two strokes (no font needed, sharp at any size); off, a muted outline (Fg while hovered).
+    // Disabled: both at 40%. DataTable.CheckCell draws the same box.
+    public static void DrawCheckAt(ImDrawListPtr dl, Vector2 p, float size, bool on, bool hovered = false, bool enabled = true)
+    {
+        var alpha = enabled ? 1f : 0.4f;
+        var r = MathF.Round(size * 0.22f);
+        var max = p + new Vector2(size, size);
+        if (on)
+        {
+            dl.AddRectFilled(p, max, Fade(WithAlpha(Accent, alpha)), r);
+            var ink = Fade(WithAlpha(AccentInk, alpha));
+            var t = MathF.Max(1.2f, size * 0.13f);
+            var a = p + new Vector2(size * 0.24f, size * 0.52f);
+            var b = p + new Vector2(size * 0.43f, size * 0.70f);
+            var c = p + new Vector2(size * 0.77f, size * 0.32f);
+            dl.AddLine(a, b, ink, t);
+            dl.AddLine(b, c, ink, t);
+        }
+        else
+        {
+            dl.AddRect(p, max, Fade(WithAlpha(hovered && enabled ? Fg : Muted, alpha)), r, ImDrawFlags.None, S(1.5f));
+        }
     }
 
     // A dashed rounded box outline (something not read yet): dashes along the straight edges, solid corner arcs.

@@ -4,6 +4,32 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.24.0 (2026-12-05)
+
+Additive: parts Prospect drew itself, moved into the kit so plugins don't hand-draw them. One look change: every tick
+box is the same now (the tick is drawn as two strokes at any size; `DataTable.CheckCell` uses it).
+
+- `Ui.DrawCheckAt(dl, p, size, on, hovered, enabled)`: the tick box for rows that lay themselves out.
+  `Ui.CheckTile(id, size, title, value, note, ref on, badge, badgeTone)`: a tile to tick (a job to include in a run).
+- `LineRow.Draw(icon, title, trail, cells, height, iconSize, rule, titleColor)` with `LineCell(Text, Color, Width,
+  Small, Left)`: a dense row inside a card (a rule, an icon, a title, figures in fixed columns). Returns hover.
+- `Well.Begin(padX, padY)`: an Inset box that sizes to its content; `Width` is the room inside it.
+- `PanelHead.Draw(..., subColor, action, actionTip, badge, badgeTone, iconSize)`: a side action ("Remove") or a state
+  badge on the right; returns true when the action is clicked.
+- `GroupHead.Draw(icon, title, sub, gil, trailing)`: the head of a group in a list, with a summary on the right.
+- `ListRow.GameIcon(iconId, hq)`: a game icon as an IconDrawer, from `Kit.Textures`.
+- `ContextMenu.Choice(id, icon, title, sub, current)`: a 44 px menu row with a second line and a check when current.
+- `Charts.DrawMeterValue(...)`: a meter with its figure on the same line; `Charts.DrawMeterUnder(...)`: a label and
+  figure over a meter. `Charts.TrendMark(dl, center, up, color)`: a rise or fall triangle.
+  `Charts.Sparkline(..., reference)`: a faint dashed line at a usual value.
+- `StatCard.DrawStat(size, label, value)`: a small centred Inset tile for a row of stats.
+- `Ui.Pill(..., dot)`: a status dot before the label. `Ui.Button(label, icon, ...)` / `ButtonWidth(label, icon)`: an
+  icon before the label. `Ui.KeyCapAt(dl, p, text)`: a short code on an Inset key cap.
+- `KeyValue.Row(..., dot)`: a status dot before the label.
+- `DataTable.Column(..., Tip)`: a header tooltip. `DataTable.TwoLineCell(icon, title, sub, ...)`: an icon and a name
+  over a muted line in a cell.
+- `DESIGN.md` §7: line rows, one tick box, panel heads, wells.
+
 ## v0.23.1 (2026-12-05)
 
 A fix: a card's glow and edge are no longer cut short at its sides. A child window clips half its padding in from

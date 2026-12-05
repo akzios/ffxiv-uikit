@@ -110,6 +110,14 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
   says it in words too. A milestone row is tinted from the left.
 - **Rows rise in when a page opens**, 40 ms apart (`Motion.Rise`); nothing else on a list moves on open.
 - **Loading shows the shape of what's coming** (`Ui.Skeleton`), and only after about 300 ms.
+- **Short lists inside a card are `LineRow`s**: a rule above, an icon, the title (and a muted trail), figures on the
+  right in fixed columns (`LineCell`). They aren't selectable; hover shows a card or a tooltip.
+- **One tick box everywhere**: `Ui.DrawCheckAt` (and `DataTable.CheckCell`, `Ui.CheckTile`, which use it). A plugin
+  never draws its own.
+- **A panel's head carries its one side action or its state**: `PanelHead.Draw(..., action:)` ("Remove", "Skip") or
+  `badge:` (the thing's state), never both.
+- **Facts under a head sit in a `Well`** (Inset, sizes to its content), as `KeyValue` rows; a check that passed or
+  didn't gets a dot (`KeyValue.Row(..., dot:)`).
 
 ## 7b. Depth and fills
 

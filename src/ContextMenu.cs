@@ -82,6 +82,63 @@ public static class ContextMenu
         return false;
     }
 
+    // A taller row for a choice that needs a second line (a character with its world and retainers): 44 px, the icon,
+    // the title over a muted line, and while `current` an accent fill and a check on the right. Chosen: closes the menu
+    // and returns true.
+    public static bool Choice(string id, FontAwesomeIcon icon, string title, string sub, bool current = false)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var h = S(44);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        if (current || hovered)
+        {
+            dl.AddRectFilled(p, p + new Vector2(w, h), Fade(current ? AccentSoft : HoverFill), S(8));
+        }
+        if (current && ImGui.IsWindowAppearing())
+        {
+            ImGui.SetScrollHereY(0.5f);
+        }
+        var x = p.X + S(Space.Md);
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            dl.AddText(new Vector2(x, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(current ? AccentText : Muted), icon.ToIconString());
+            if (current)
+            {
+                var mark = FontAwesomeIcon.Check.ToIconString();
+                var cs = ImGui.CalcTextSize(mark);
+                dl.AddText(new Vector2(p.X + w - cs.X - S(Space.Md), p.Y + (h - cs.Y) * 0.5f), Fade(AccentText), mark);
+            }
+        }
+        x += S(18) + S(Space.Md);
+        var textW = p.X + w - x - S(Space.Xl);
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        var top = p.Y + (h - bodyH - smallH - S(2)) * 0.5f;
+        using (Fonts.PushStrong())
+        {
+            dl.AddText(new Vector2(x, top), Fade(Fg), Ui.Fit(title, textW));
+        }
+        using (Fonts.PushSmall())
+        {
+            dl.AddText(new Vector2(x, top + bodyH + S(2)), Fade(Muted), Ui.Fit(sub, textW));
+        }
+        if (clicked)
+        {
+            ImGui.CloseCurrentPopup();
+        }
+        return clicked;
+    }
+
     // A divider, then an optional small caps label for the next rows.
     public static void Section(string? label = null)
     {

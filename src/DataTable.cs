@@ -26,7 +26,8 @@ public sealed class DataTable<T> where T : class
         float Width = 0f,              // unscaled px; 0 = stretch
         bool DefaultSort = false,
         bool DefaultDescending = false,
-        bool AlignRight = false)       // numbers: header label aligned with right-aligned values
+        bool AlignRight = false,       // numbers: header label aligned with right-aligned values
+        string? Tip = null)            // what the column means, shown when its header is hovered
     {
         internal string Label { get; } = Header.ToUpperInvariant();
     }
@@ -251,6 +252,10 @@ public sealed class DataTable<T> where T : class
                 ImGui.TableHeader($"##{_id}-h{i}");
             }
             var hovered = ImGui.IsItemHovered();
+            if (hovered && c.Tip is { Length: > 0 })
+            {
+                Ui.Tooltip(c.Tip);
+            }
             var sorted = i == _sortColumn && c.Compare is not null;
             var label = TableStyle.HeaderCell(c.Label, c.AlignRight, cellMin, cellW, headerH, sorted || hovered ? Fg : Muted);
             if (sorted)
@@ -275,6 +280,42 @@ public sealed class DataTable<T> where T : class
     {
         var h = contentHeight > 0 ? contentHeight : ImGui.GetTextLineHeight();
         ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Max(0f, (S(RowHeight) - h) * 0.5f));
+    }
+
+    // An item-like cell: an optional icon (iconSize unscaled px) and a name over a muted line, centred in the row and
+    // shortened to the cell. Main tables use it for their first column (MainRowHeight: "icon, name over a muted line").
+    public void TwoLineCell(IconDrawer? icon, string title, string? sub, uint titleColor = 0, uint subColor = 0, float iconSize = 24f)
+    {
+        var top = ImGui.GetCursorScreenPos();
+        var rowH = S(RowHeight);
+        var x = top.X;
+        if (icon is not null)
+        {
+            var size = S(iconSize);
+            icon(ImGui.GetWindowDrawList(), new Vector2(x, top.Y + (rowH - size) * 0.5f), size);
+            x += size + S(Space.Sm);
+        }
+        var w = top.X + ImGui.GetContentRegionAvail().X - x;
+        float smallH = 0;
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                smallH = ImGui.GetTextLineHeight() + S(1);
+            }
+        }
+        var lh = ImGui.GetTextLineHeight();
+        var textTop = top.Y + (rowH - lh - smallH) * 0.5f;
+        ImGui.SetCursorScreenPos(new Vector2(x, textTop));
+        Ui.Text(Ui.Fit(title, w), titleColor == 0 ? Fg : titleColor);
+        if (sub is { Length: > 0 })
+        {
+            ImGui.SetCursorScreenPos(new Vector2(x, textTop + lh + S(1)));
+            using (Fonts.PushSmall())
+            {
+                Ui.Text(Ui.Fit(sub, w), subColor == 0 ? Muted : subColor);
+            }
+        }
     }
 
     // One line of text in the current cell, vertically centred and shortened with an ellipsis when it does not fit.
@@ -307,22 +348,7 @@ public sealed class DataTable<T> where T : class
         var box = S(16);
         CenterLine(box);
         var p = ImGui.GetCursorScreenPos() + new Vector2(S(Space.Xs), 0f);
-        var dl = ImGui.GetWindowDrawList();
-        var alpha = enabled ? 1f : 0.4f;
-        if (on)
-        {
-            dl.AddRectFilled(p, p + new Vector2(box), Fade(WithAlpha(Accent, alpha)), S(4));
-            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
-            {
-                var check = FontAwesomeIcon.Check.ToIconString();
-                var size = ImGui.CalcTextSize(check);
-                dl.AddText(p + (new Vector2(box) - size) * 0.5f, Fade(WithAlpha(AccentInk, alpha)), check);
-            }
-        }
-        else
-        {
-            dl.AddRect(p, p + new Vector2(box), Fade(WithAlpha(Muted, alpha)), S(4), ImDrawFlags.None, S(1.5f));
-        }
+        Ui.DrawCheckAt(ImGui.GetWindowDrawList(), p, box, on, enabled: enabled);
         ImGui.Dummy(new Vector2(box + S(Space.Xs), box));
     }
 

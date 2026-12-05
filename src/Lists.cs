@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -281,6 +282,17 @@ public static class ListRow
             var scale = 0.85f;
             var gs = ImGui.CalcTextSize(text) * scale;
             dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos + (new Vector2(size, size) - gs) * 0.5f, Fade(color), text);
+        }
+    };
+
+    // A game icon (an item, a job, a currency) from the game's textures, with its HQ version when `hq`; nothing while it
+    // loads or when the plugin gave Kit.Init no texture provider.
+    public static IconDrawer GameIcon(uint iconId, bool hq = false) => (dl, pos, size) =>
+    {
+        if (iconId != 0 && Kit.Textures is { } textures
+            && textures.TryGetFromGameIcon(new Dalamud.Interface.Textures.GameIconLookup(iconId, hq), out var tex) && tex.GetWrapOrEmpty() is { } wrap)
+        {
+            dl.AddImage(wrap.Handle, pos, pos + new Vector2(size, size));
         }
     };
 
@@ -615,13 +627,124 @@ public static class Disclosure
 }
 
 // The top of a detail panel: a 40 px icon, the title in the heading font, one muted line under it.
-public static class PanelHead
+// The head of a group in a list (one character's retainers): 30 px, a muted icon, the title in Strong, a small muted
+// note after it (a world), and on the right a small muted summary, optionally led by a gil amount with the coin
+// ("1.2M (coin) · 18/60 listed"). Not clickable.
+public static class GroupHead
 {
-    public static void Draw(IconDrawer? icon, string title, string? sub = null)
+    public static void Draw(FontAwesomeIcon icon, string title, string? sub = null, string? gil = null, string? trailing = null)
+    {
+        var h = S(30);
+        var p = ImGui.GetCursorScreenPos();
+        var w = ImGui.GetContentRegionAvail().X;
+        ImGui.Dummy(new Vector2(w, h));
+        var dl = ImGui.GetWindowDrawList();
+        var y = p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f;
+        var x = p.X + S(Space.Sm);
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            dl.AddText(new Vector2(x, y), Fade(Muted), icon.ToIconString());
+        }
+        x += S(18) + S(Space.Sm);
+        using (Fonts.PushStrong())
+        {
+            dl.AddText(new Vector2(x, y), Fade(Fg), title);
+            x += ImGui.CalcTextSize(title).X + S(Space.Sm);
+        }
+        using (Fonts.PushSmall())
+        {
+            var sy = p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f;
+            if (sub is { Length: > 0 })
+            {
+                dl.AddText(new Vector2(x, sy), Fade(Muted), sub);
+            }
+            var rest = trailing is { Length: > 0 } ? (gil is { Length: > 0 } ? " · " : "") + trailing : "";
+            var rw = ImGui.CalcTextSize(rest).X;
+            var sx = p.X + w - S(Space.Sm) - rw - (gil is { Length: > 0 } ? Gil.Width(gil) : 0f);
+            if (gil is { Length: > 0 })
+            {
+                sx += Gil.DrawAt(dl, new Vector2(sx, sy), gil, Muted);
+            }
+            if (rest.Length > 0)
+            {
+                dl.AddText(new Vector2(sx, sy), Fade(Muted), rest);
+            }
+        }
+    }
+}
+
+// One right-hand figure of a LineRow: its text in Mono (Small when `Small`), its color (0: Fg), and a column (unscaled
+// px, 0: its own width) it sits in, right-aligned or, with `Left`, left-aligned, so figures line up from row to row.
+public readonly record struct LineCell(string Text, uint Color = 0, float Width = 0f, bool Small = false, bool Left = false);
+
+// A dense row inside a card (a short list under a heading: currencies, price moves, retainers at a glance): a Stroke
+// rule above, an optional icon, the title (with a muted " · trail" after it when there is room), and figures on the
+// right, the last cell at the right edge. Not selectable; returns true while hovered, so the caller can show a card or
+// a tooltip for it.
+public static class LineRow
+{
+    public static bool Draw(IconDrawer? icon, string title, string? trail = null, IReadOnlyList<LineCell>? cells = null,
+        float height = 36f, float iconSize = 22f, bool rule = true, uint titleColor = 0)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var p = ImGui.GetCursorScreenPos();
-        var size = S(40);
+        var h = S(height);
+        var dl = ImGui.GetWindowDrawList();
+        if (rule)
+        {
+            dl.AddLine(p, p + new Vector2(w, 0), Fade(Stroke));
+        }
+        var x = p.X;
+        if (icon is not null)
+        {
+            var size = S(iconSize);
+            icon(dl, new Vector2(x, p.Y + (h - size) * 0.5f), size);
+            x += size + S(Space.Sm);
+        }
+        var right = p.X + w;
+        if (cells is not null)
+        {
+            for (var i = cells.Count - 1; i >= 0; i--)
+            {
+                var c = cells[i];
+                using var font = c.Small ? Fonts.PushSmall() : Fonts.PushMono();
+                var tw = ImGui.CalcTextSize(c.Text).X;
+                var colW = c.Width > 0 ? MathF.Max(S(c.Width), tw) : tw;
+                var tx = c.Left ? right - colW : right - tw;
+                dl.AddText(new Vector2(tx, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(c.Color == 0 ? Fg : c.Color),
+                    c.Left ? Ui.Fit(c.Text, colW) : c.Text);
+                right -= colW + S(Space.Md);
+            }
+        }
+        var room = right - x;
+        var lh = ImGui.GetTextLineHeight();
+        var shown = Ui.Fit(title, room);
+        dl.AddText(new Vector2(x, p.Y + (h - lh) * 0.5f), Fade(titleColor == 0 ? Fg : titleColor), shown);
+        if (trail is { Length: > 0 } && ReferenceEquals(shown, title))
+        {
+            var tw = ImGui.CalcTextSize(title).X;
+            var rest = room - tw;
+            if (rest > S(24))
+            {
+                dl.AddText(new Vector2(x + tw, p.Y + (h - lh) * 0.5f), Fade(Muted), Ui.Fit(" · " + trail, rest));
+            }
+        }
+        ImGui.Dummy(new Vector2(w, h));
+        return ImGui.IsItemHovered();
+    }
+}
+
+public static class PanelHead
+{
+    // The head of a detail panel: an icon (iconSize px), the title in Heading over an optional small line (`subColor`,
+    // Muted by default), and on the right either a text action ("Remove", "Skip") or a badge (the thing's state). The
+    // title is shortened to leave room for them. Returns true when the action is clicked; `actionTip` shows on hover.
+    public static bool Draw(IconDrawer? icon, string title, string? sub = null, uint subColor = 0, string? action = null,
+        string? actionTip = null, string? badge = null, Tone badgeTone = Tone.Neutral, float iconSize = 40f)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        var size = icon is null ? 0f : S(iconSize);
         var dl = ImGui.GetWindowDrawList();
         var x = p.X;
         if (icon is not null)
@@ -629,6 +752,9 @@ public static class PanelHead
             icon(dl, p, size);
             x += size + S(Space.Md);
         }
+        var trailW = action is { Length: > 0 } ? ImGui.CalcTextSize(action).X
+            : badge is { Length: > 0 } ? Badge.Width(badge) : 0f;
+        var trailGap = trailW > 0 ? S(Space.Md) : 0f;
         float headH, smallH = 0;
         using (Fonts.PushHeading())
         {
@@ -645,16 +771,34 @@ public static class PanelHead
         var tw = p.X + w - x;
         using (Fonts.PushHeading())
         {
-            dl.AddText(new Vector2(x, top), Fade(Fg), Ui.Fit(title, tw));
+            dl.AddText(new Vector2(x, top), Fade(Fg), Ui.Fit(title, tw - trailW - trailGap));
         }
         if (sub is { Length: > 0 })
         {
             using (Fonts.PushSmall())
             {
-                dl.AddText(new Vector2(x, top + headH + S(2)), Fade(Muted), Ui.Fit(sub, tw));
+                dl.AddText(new Vector2(x, top + headH + S(2)), Fade(subColor == 0 ? Muted : subColor), Ui.Fit(sub, tw));
             }
         }
-        ImGui.Dummy(new Vector2(w, MathF.Max(size, headH + smallH)));
+        var height = MathF.Max(size, headH + smallH);
+        if (badge is { Length: > 0 } && action is not { Length: > 0 })
+        {
+            Badge.DrawAt(dl, new Vector2(p.X + w - trailW, top + (headH - Badge.HeightAt()) * 0.5f), badge, badgeTone);
+        }
+        var clicked = false;
+        if (action is { Length: > 0 })
+        {
+            var back = ImGui.GetCursorScreenPos();
+            ImGui.SetCursorScreenPos(new Vector2(p.X + w - trailW, top + (headH - Ui.ControlHeight) * 0.5f));
+            clicked = Ui.TextButton("##panel-action-" + title, action);
+            if (actionTip is { Length: > 0 })
+            {
+                Ui.Tooltip(actionTip);
+            }
+            ImGui.SetCursorScreenPos(back);
+        }
+        ImGui.Dummy(new Vector2(w, height));
+        return clicked;
     }
 }
 

@@ -34,18 +34,19 @@ public static class KeyValue
         ImGui.Dummy(Vector2.Zero);
     }
 
-    public static void Row(string label, string value, uint color = 0, bool mono = false, string? tooltip = null)
-        => Draw(label, value, color, mono, tooltip, gil: false);
+    // `dot` (a color, 0 for none) puts a status dot before the label: a check that passed (Accent) or didn't (Warn).
+    public static void Row(string label, string value, uint color = 0, bool mono = false, string? tooltip = null, uint dot = 0)
+        => Draw(label, value, color, mono, tooltip, gil: false, dot);
 
     // A row whose value is a gil amount in Mono with the coin after it (see Gil for the sign and color rules).
     public static void GilRow(string label, long amount, uint color = 0, bool signed = false, string? tooltip = null)
-        => Draw(label, Gil.Format(amount, signed), Gil.Color(amount, signed, color), true, tooltip, gil: true);
+        => Draw(label, Gil.Format(amount, signed), Gil.Color(amount, signed, color), true, tooltip, gil: true, 0);
 
     // The same with preformatted text (e.g. Gil.Compact) in the color given.
     public static void GilRow(string label, string text, uint color = 0, string? tooltip = null)
-        => Draw(label, text, color, true, tooltip, gil: true);
+        => Draw(label, text, color, true, tooltip, gil: true, 0);
 
-    private static void Draw(string label, string value, uint color, bool mono, string? tooltip, bool gil)
+    private static void Draw(string label, string value, uint color, bool mono, string? tooltip, bool gil, uint dot)
     {
         var p = ImGui.GetCursorScreenPos();
         var w = ImGui.GetContentRegionAvail().X;
@@ -58,8 +59,14 @@ public static class KeyValue
         var hovered = ImGui.IsItemHovered();
         var dl = ImGui.GetWindowDrawList();
 
-        var labelW = ImGui.CalcTextSize(label).X;
-        dl.AddText(new Vector2(p.X, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), label);
+        var lx = p.X;
+        if (dot != 0)
+        {
+            dl.AddCircleFilled(new Vector2(lx + S(4), p.Y + h * 0.5f), S(4), Fade(dot));
+            lx += S(8) + S(Space.Sm);
+        }
+        var labelW = lx - p.X + ImGui.CalcTextSize(label).X;
+        dl.AddText(new Vector2(lx, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), label);
 
         string shown;
         using (mono ? Fonts.PushMono() : null)

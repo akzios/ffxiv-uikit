@@ -379,6 +379,29 @@ public static class StatCard
         }
     }
 
+    // A small sunken stat tile for a row of them (a build's five stats): the label in small caps at the top and the
+    // number in Mono at the foot, both centred, on an Inset fill. Returns true while hovered.
+    public static bool DrawStat(Vector2 size, string label, string value, uint valueColor = 0)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(size);
+        var hovered = ImGui.IsItemHovered();
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + size, Fade(Inset), S(8));
+        using (Fonts.PushSmall())
+        {
+            var text = Ui.Fit(label.ToUpperInvariant(), size.X - S(4));
+            var lw = ImGui.CalcTextSize(text).X;
+            dl.AddText(new Vector2(p.X + (size.X - lw) * 0.5f, p.Y + S(6)), Fade(Muted), text);
+        }
+        using (Fonts.PushMono())
+        {
+            var vw = ImGui.CalcTextSize(value).X;
+            dl.AddText(new Vector2(p.X + (size.X - vw) * 0.5f, p.Y + size.Y - ImGui.GetTextLineHeight() - S(6)), Fade(valueColor == 0 ? Fg : valueColor), value);
+        }
+        return hovered;
+    }
+
     private static bool FitsLarge(string value, float width)
     {
         using (Fonts.PushMonoLarge())
@@ -442,6 +465,50 @@ public static class Callout
             dl.AddRectFilled(start, end, Fade(ToneFill(tone, 0.10f)), S(Card.Radius));
             dl.ChannelsMerge();
             // one item covering the whole box, so the next item follows it with the normal spacing
+            ImGui.SetCursorScreenPos(start);
+            ImGui.Dummy(end - start);
+        }
+    }
+}
+
+// A sunken box that sizes to what is in it: an Inset fill with 10 px corners behind a padded group (figures under a
+// panel head, a short note). Draw inside it with the kit's parts; give width-taking rows `Width`, the room inside the
+// padding (KeyValue.Begin(well.Width)), since a group does not narrow the available width.
+//
+//   using (var well = Well.Begin())
+//   {
+//       KeyValue.Begin(well.Width);
+//       KeyValue.Row("Paid", "3 × 1,200", mono: true);
+//       KeyValue.End();
+//   }
+public static class Well
+{
+    public static Scope Begin(float padX = Space.Md, float padY = Space.Sm)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var start = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var pad = new Vector2(S(padX), S(padY));
+        dl.ChannelsSplit(2);
+        dl.ChannelsSetCurrent(1);
+        ImGui.SetCursorScreenPos(start + pad);
+        ImGui.BeginGroup();
+        return new Scope(start, width, pad, width - 2 * pad.X);
+    }
+
+    public readonly struct Scope(Vector2 start, float width, Vector2 pad, float inner) : IDisposable
+    {
+        // The width inside the padding.
+        public float Width => inner;
+
+        public void Dispose()
+        {
+            ImGui.EndGroup();
+            var end = new Vector2(start.X + width, ImGui.GetItemRectMax().Y + pad.Y);
+            var dl = ImGui.GetWindowDrawList();
+            dl.ChannelsSetCurrent(0);
+            dl.AddRectFilled(start, end, Fade(Inset), S(10));
+            dl.ChannelsMerge();
             ImGui.SetCursorScreenPos(start);
             ImGui.Dummy(end - start);
         }
