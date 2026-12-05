@@ -244,7 +244,7 @@ public static class Ui
     }
 
     // `text` broken into lines no wider than `width` (in the current font), at spaces.
-    private static List<string> WrapLines(string text, float width)
+    public static List<string> WrapLines(string text, float width)
     {
         List<string> lines = [];
         var line = "";
@@ -829,6 +829,165 @@ public static class Ui
         }
         ImGui.GetWindowDrawList().AddText(new(p.X, p.Y + (size.Y - ImGui.GetTextLineHeight()) * 0.5f), Fade(hovered ? Fg : Muted), label);
         return clicked;
+    }
+
+    // A text link in AccentText (Small font), a hand cursor and a slightly brighter color on hover: "All nights on
+    // this fight ›". Returns true when clicked.
+    public static bool Link(string id, string label)
+    {
+        using var font = Fonts.PushSmall();
+        var p = ImGui.GetCursorScreenPos();
+        var size = new Vector2(ImGui.CalcTextSize(label).X, ImGui.GetTextLineHeight());
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        ImGui.GetWindowDrawList().AddText(p, Fade(hovered ? Brighten(AccentText, 1.15f) : AccentText), label);
+        return clicked;
+    }
+
+    // Height of a DropdownChip.
+    public static float DropdownChipHeight => S(28);
+
+    // Width of a DropdownChip with this label.
+    public static float DropdownChipWidth(string label)
+    {
+        float tw;
+        using (Fonts.PushBody())
+        {
+            tw = ImGui.CalcTextSize(label).X;
+        }
+        return tw + S(10) * 2 + S(6) + S(10);
+    }
+
+    // A compact picker button: the label and a small chevron in a Nav box with a faint edge (8 px radius, 28 px high),
+    // beside a page title ("AAC Heavyweight M1 (Savage) · Tonight ⌄"). Open a ContextMenu when it returns true.
+    public static bool DropdownChip(string id, string label, string? tooltip = null)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var size = new Vector2(DropdownChipWidth(label), DropdownChipHeight);
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        var hover = Motion.Follow(id + "##hover", hovered ? 1f : 0f);
+        dl.AddRectFilled(p, p + size, Fade(Nav), S(8));
+        dl.AddRectFilled(p, p + size, Fade(WithAlpha(HoverFill, hover)), S(8));
+        dl.AddRect(p, p + size, Fade(Stroke), S(8));
+        float tw;
+        using (Fonts.PushBody())
+        {
+            tw = ImGui.CalcTextSize(label).X;
+            dl.AddText(p + new Vector2(S(10), (size.Y - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg), label);
+        }
+        // the chevron: two strokes, 10 px wide
+        var cx = p.X + S(10) + tw + S(6) + S(5);
+        var cy = p.Y + size.Y * 0.5f;
+        var r = S(3.2f);
+        dl.PathLineTo(new Vector2(cx - r, cy - r * 0.5f));
+        dl.PathLineTo(new Vector2(cx, cy + r * 0.5f));
+        dl.PathLineTo(new Vector2(cx + r, cy - r * 0.5f));
+        dl.PathStroke(Fade(Muted), ImDrawFlags.None, S(1.6f));
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            if (tooltip is { Length: > 0 })
+            {
+                Tooltip(tooltip);
+            }
+        }
+        return clicked;
+    }
+
+    // A quick action: an icon over a short label in a 10 px rounded box (Rewatch, Damage, Deaths, Coach under a pull).
+    // `primary`: the accent's diagonal fill (Accent → AccentGlint); the others an inset box that lights its edge on
+    // hover. Disabled: faded, with `why` on hover. Returns true when clicked while enabled.
+    public static bool ActionTile(string id, FontAwesomeIcon icon, string label, Vector2 size, bool primary = false, bool enabled = true, string? why = null)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + size;
+        var hit = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        var hov = Motion.Follow(id + "##hover", hovered && enabled ? 1f : 0f);
+        var alpha = enabled ? 1f : 0.4f;
+        var r = S(10);
+        if (primary)
+        {
+            var b = 1f + 0.08f * hov;
+            Gradient.Rect(dl, min, max, 135f, [new(0f, Fade(WithAlpha(Brighten(Accent, b), alpha))), new(1f, Fade(WithAlpha(Brighten(AccentGlint, b), alpha)))], r);
+        }
+        else
+        {
+            dl.AddRectFilled(min, max, Fade(WithAlpha(Rgb(0x0f151d), alpha)), r);
+            dl.AddRectFilled(min, max, Fade(WithAlpha(FrameHover, hov)), r);
+            dl.AddRect(min, max, Fade(WithAlpha(Mix(CardBorder, WithAlpha(AccentText, 0.35f), hov), alpha)), r);
+        }
+        var fg = Fade(WithAlpha(primary ? AccentInk : Mix(Fg2, Fg, hov), alpha));
+        float gh;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var g = icon.ToIconString();
+            var gs = ImGui.CalcTextSize(g);
+            gh = gs.Y;
+        }
+        float lh;
+        using (Fonts.PushSmall())
+        {
+            lh = ImGui.GetTextLineHeight();
+        }
+        // icon and label centred as one block, 5 px apart
+        var top = min.Y + (size.Y - gh - S(5) - lh) * 0.5f;
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var g = icon.ToIconString();
+            dl.AddText(new Vector2(min.X + (size.X - ImGui.CalcTextSize(g).X) * 0.5f, top), fg, g);
+        }
+        using (Fonts.PushSmall())
+        {
+            dl.AddText(new Vector2(min.X + (size.X - ImGui.CalcTextSize(label).X) * 0.5f, top + gh + S(5)), fg, label);
+        }
+        if (hovered)
+        {
+            if (enabled)
+            {
+                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            }
+            else if (why is { Length: > 0 })
+            {
+                Tooltip(why);
+            }
+        }
+        return hit && enabled;
+    }
+
+    // One line of text in several colors ("2 deaths" in a tone, the rest muted), drawn with the draw list in the current
+    // font from `pos`, cut with an ellipsis at `width`. Returns the width drawn.
+    public static float DrawSpans(ImDrawListPtr dl, Vector2 pos, float width, params (string Text, uint Color)[] spans)
+    {
+        var x = pos.X;
+        var right = pos.X + width;
+        foreach (var (text, color) in spans)
+        {
+            if (text.Length == 0)
+            {
+                continue;
+            }
+            var room = right - x;
+            if (room <= 0f)
+            {
+                break;
+            }
+            var shown = Fit(text, room);
+            dl.AddText(new Vector2(x, pos.Y), Fade(color), shown);
+            x += ImGui.CalcTextSize(shown).X;
+            if (shown != text)
+            {
+                break;
+            }
+        }
+        return x - pos.X;
     }
 
     // Height of a SmallButton: one SmallStrong line plus 2 px above and below.

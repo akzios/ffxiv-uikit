@@ -37,7 +37,8 @@ public static class Card
     // Opens a card of `size` (0 on an axis = fill the available space). Always dispose the result, visible or not.
     // The card fades in and its content rises into place when it comes into view (Motion.Appear; the cards drawn in
     // one frame follow each other by Motion.StaggerCards), and its top edge is lit with the accent. `glow` adds a soft
-    // accent glow from the top-left corner: for the one hero card of a page. `lift` raises the card on hover
+    // accent glow from the top-left corner and a faint green one from the bottom-right (Glow): for the one hero card of a
+    // page. Every card has a faint edge (Theme.CardBorder). `lift` raises the card on hover
     // (LiftOffset px, an accent edge and a drop shadow): for a card that opens something when clicked.
     public static Scope Begin(string id, Vector2 size, bool scroll = false, bool glow = false, bool lift = false)
     {
@@ -67,14 +68,11 @@ public static class Card
                 Gradient.Shadow(pdl, min, max, S(Radius), Fade(Rgb(0x000000, 0.35f * t)), S(16), new Vector2(0, S(8) * t));
             }
             pdl.AddRectFilled(min, max, Fade(Frame), S(Radius));
-            if (t > 0.01f)
-            {
-                pdl.AddRect(min, max, Fade(WithAlpha(AccentText, 0.28f * t)), S(Radius));
-            }
             if (glow)
             {
-                Gradient.CornerGlow(pdl, min, max, Fade(WithAlpha(Accent, 0.20f)), S(Radius));
+                Glow(pdl, min, max);
             }
+            pdl.AddRect(min, max, Fade(Mix(CardBorder, WithAlpha(AccentText, 0.28f), t)), S(Radius));
             Gradient.EdgeLine(pdl, min.X + S(Radius), max.X - S(Radius), min.Y, Fade(WithAlpha(AccentText, 0.35f)));
         }
         ImGui.PushStyleColor(ImGuiCol.ChildBg, lift ? 0u : Frame);
@@ -96,8 +94,9 @@ public static class Card
             var max = min + ImGui.GetWindowSize();
             if (glow)
             {
-                Gradient.CornerGlow(dl, min, max, Fade(WithAlpha(Accent, 0.20f)), S(Radius));
+                Glow(dl, min, max);
             }
+            dl.AddRect(min, max, Fade(CardBorder), S(Radius));
             Gradient.EdgeLine(dl, min.X + S(Radius), max.X - S(Radius), min.Y, Fade(WithAlpha(AccentText, 0.35f)));
             if (appear < 1f)
             {
@@ -105,6 +104,19 @@ public static class Card
             }
         }
         return new Scope(visible, true);
+    }
+
+    // The hero card's glow: the accent from the top-left corner (gone by 55% of 120% x 90% of the card) and a faint
+    // safe green from the bottom-right (gone by 60% of 80% x 60%), both inside the rounded corners.
+    public static void Glow(ImDrawListPtr dl, Vector2 min, Vector2 max)
+    {
+        var size = max - min;
+        var accent = Fade(WithAlpha(Accent, 0.22f));
+        var safe = Fade(WithAlpha(Safe, 0.07f));
+        Gradient.CornerRadial(dl, min, max, Gradient.Corner.TopLeft, size * new Vector2(1.2f, 0.9f),
+            [new(0f, accent), new(0.55f, WithAlpha(accent, 0f))], S(Radius));
+        Gradient.CornerRadial(dl, min, max, Gradient.Corner.BottomRight, size * new Vector2(0.8f, 0.6f),
+            [new(0f, safe), new(0.6f, WithAlpha(safe, 0f))], S(Radius));
     }
 
     // The title row: the title in the Heading font and an optional muted caption on its baseline. With an action

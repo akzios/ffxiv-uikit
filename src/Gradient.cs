@@ -119,6 +119,198 @@ public static class Gradient
         Shade(dl, first, from, to, stops);
     }
 
+    // The axis of a CSS linear-gradient at `degrees` across a box (0: bottom to top, 90: left to right, 135: top-left to
+    // bottom-right), as the `from` and `to` that Shade takes: the line's length is CSS's, so corners land on 0 and 1.
+    public static (Vector2 From, Vector2 To) Axis(Vector2 min, Vector2 max, float degrees)
+    {
+        var a = degrees * MathF.PI / 180f;
+        var dir = new Vector2(MathF.Sin(a), -MathF.Cos(a));
+        var size = max - min;
+        var half = (MathF.Abs(size.X * dir.X) + MathF.Abs(size.Y * dir.Y)) * 0.5f;
+        var c = (min + max) * 0.5f;
+        return (c - dir * half, c + dir * half);
+    }
+
+    // A filled box (optionally rounded) shaded along a CSS angle (135: top-left to bottom-right) through `stops`.
+    public static void Rect(ImDrawListPtr dl, Vector2 min, Vector2 max, float degrees, ReadOnlySpan<Stop> stops, float rounding = 0f,
+        ImDrawFlags corners = ImDrawFlags.RoundCornersAll)
+    {
+        var first = dl.VtxBuffer.Size;
+        dl.AddRectFilled(min, max, 0xFFFFFFFFu, rounding, rounding > 0 ? corners : ImDrawFlags.None);
+        var (from, to) = Axis(min, max, degrees);
+        Shade(dl, first, from, to, stops);
+    }
+
+    // A chart bar: rounded by `top` at its top corners and by `bottom` at its foot (CSS 5px 5px 2px 2px), shaded top
+    // to bottom through `stops`. The radii shrink to fit a short bar.
+    public static void Bar(ImDrawListPtr dl, Vector2 min, Vector2 max, ReadOnlySpan<Stop> stops, float top, float bottom)
+    {
+        var size = max - min;
+        if (size.X <= 0f || size.Y <= 0f)
+        {
+            return;
+        }
+        var limit = MathF.Min(size.X, size.Y) * 0.5f;
+        top = MathF.Min(top, limit);
+        bottom = MathF.Min(bottom, limit);
+        var first = dl.VtxBuffer.Size;
+        void Round(Vector2 c, float r, float a0)
+        {
+            if (r < 0.5f)
+            {
+                dl.PathLineTo(c + new Vector2(MathF.Cos(a0 + MathF.PI * 0.25f), MathF.Sin(a0 + MathF.PI * 0.25f)) * r * MathF.Sqrt(2f));
+                return;
+            }
+            dl.PathArcTo(c, r, a0, a0 + MathF.PI * 0.5f, 6);
+        }
+        Round(new Vector2(min.X + top, min.Y + top), top, MathF.PI);
+        Round(new Vector2(max.X - top, min.Y + top), top, MathF.PI * 1.5f);
+        Round(new Vector2(max.X - bottom, max.Y - bottom), bottom, 0f);
+        Round(new Vector2(min.X + bottom, max.Y - bottom), bottom, MathF.PI * 0.5f);
+        dl.PathFillConvex(0xFFFFFFFFu);
+        Shade(dl, first, min, new Vector2(min.X, max.Y), stops);
+    }
+
+    // Recolors everything drawn since vertex `first` with a radial gradient: stops at 0 on `center`, at 1 on the
+    // ellipse of `radii` around it. Each vertex keeps its own alpha, multiplied by the stop's (as Shade).
+    public static unsafe void ShadeRadial(ImDrawListPtr dl, int first, Vector2 center, Vector2 radii, ReadOnlySpan<Stop> stops)
+    {
+        if (stops.IsEmpty)
+        {
+            return;
+        }
+        var inv = new Vector2(1f / MathF.Max(1e-3f, radii.X), 1f / MathF.Max(1e-3f, radii.Y));
+        for (var i = first; i < dl.VtxBuffer.Size; i++)
+        {
+            var v = &dl.VtxBuffer.Data[i];
+            var t = Math.Clamp(((v->Pos - center) * inv).Length(), 0f, 1f);
+            var c = At(stops, t);
+            var a = (v->Col >> 24) * (c >> 24) / 255u;
+            v->Col = (c & 0x00FFFFFFu) | (a << 24);
+        }
+    }
+
+    // A radial glow, as CSS radial-gradient(radii at center, stops): an elliptical mesh with a ring at each stop, so the
+    // color is exact along every ray. End on a clear stop for a glow that fades out (WithAlpha(color, 0)). Clipped by
+    // the draw list's clip rect: a glow from a page's top edge shows its lower half.
+    public static void Radial(ImDrawListPtr dl, Vector2 center, Vector2 radii, ReadOnlySpan<Stop> stops, int segments = 64)
+    {
+        if (stops.IsEmpty)
+        {
+            return;
+        }
+        Span<float> rings = stackalloc float[stops.Length];
+        var n = 0;
+        foreach (var s in stops)
+        {
+            if (s.At > 0f && (n == 0 || s.At > rings[n - 1]))
+            {
+                rings[n++] = MathF.Min(1f, s.At);
+            }
+        }
+        Vector2 P(float t, int k)
+        {
+            var a = MathF.Tau * k / segments;
+            return center + radii * t * new Vector2(MathF.Cos(a), MathF.Sin(a));
+        }
+        var first = dl.VtxBuffer.Size;
+        using (NoFillAntiAliasing(dl))
+        {
+            for (var k = 0; k < segments; k++)
+            {
+                if (n == 0)
+                {
+                    break;
+                }
+                dl.AddTriangleFilled(center, P(rings[0], k), P(rings[0], k + 1), 0xFFFFFFFFu);
+                for (var r = 1; r < n; r++)
+                {
+                    dl.AddQuadFilled(P(rings[r - 1], k), P(rings[r], k), P(rings[r], k + 1), P(rings[r - 1], k + 1), 0xFFFFFFFFu);
+                }
+            }
+        }
+        ShadeRadial(dl, first, center, radii, stops);
+    }
+
+    public enum Corner { TopLeft, TopRight, BottomRight, BottomLeft }
+
+    // A radial glow from a corner of a rounded box (CSS radial-gradient(radii at 0% 0%, stops) on a card with
+    // overflow hidden): the quarter inside the box, trimmed to the corner's `rounding` so nothing shows outside it.
+    // Keep `radii` times the last stop inside the box.
+    public static void CornerRadial(ImDrawListPtr dl, Vector2 min, Vector2 max, Corner corner, Vector2 radii, ReadOnlySpan<Stop> stops,
+        float rounding, int segments = 24)
+    {
+        if (stops.IsEmpty)
+        {
+            return;
+        }
+        var left = corner is Corner.TopLeft or Corner.BottomLeft;
+        var top = corner is Corner.TopLeft or Corner.TopRight;
+        var origin = new Vector2(left ? min.X : max.X, top ? min.Y : max.Y);
+        var sign = new Vector2(left ? 1f : -1f, top ? 1f : -1f);
+        var last = MathF.Min(1f, stops[^1].At);
+        // per angle: where the ray leaves the rounded corner (t_in), then a ring at each stop past it
+        Span<float> ts = stackalloc float[stops.Length + 1];
+        Span<Vector2> prev = stackalloc Vector2[stops.Length + 1];
+        Span<Vector2> cur = stackalloc Vector2[stops.Length + 1];
+        var count = 0;
+        var first = dl.VtxBuffer.Size;
+        using (NoFillAntiAliasing(dl))
+        {
+            for (var k = 0; k <= segments; k++)
+            {
+                var phi = MathF.PI * 0.5f * k / segments;
+                var unit = radii * new Vector2(MathF.Cos(phi), MathF.Sin(phi)); // the ray's point at t = 1 (local, into the box)
+                var len = MathF.Max(1e-3f, unit.Length());
+                var d = unit / len;
+                var uv = d.X + d.Y;
+                var sIn = rounding * (uv - MathF.Sqrt(MathF.Max(0f, uv * uv - 1f)));
+                var tIn = MathF.Min(last, sIn / len);
+                var m = 0;
+                ts[m++] = tIn;
+                foreach (var s in stops)
+                {
+                    if (s.At > 0f)
+                    {
+                        ts[m++] = Math.Clamp(s.At, tIn, last);
+                    }
+                }
+                for (var i = 0; i < m; i++)
+                {
+                    cur[i] = origin + sign * unit * ts[i];
+                }
+                if (k > 0)
+                {
+                    for (var i = 1; i < Math.Min(m, count); i++)
+                    {
+                        dl.AddQuadFilled(prev[i - 1], cur[i - 1], cur[i], prev[i], 0xFFFFFFFFu);
+                    }
+                }
+                cur[..m].CopyTo(prev);
+                count = m;
+            }
+        }
+        ShadeRadial(dl, first, origin, radii, stops);
+    }
+
+    // Draws filled shapes without the antialiased fringe while it lives: a mesh of touching pieces shows no seams.
+    private static FillFlags NoFillAntiAliasing(ImDrawListPtr dl) => new(dl);
+
+    private readonly ref struct FillFlags
+    {
+        private readonly ImDrawListPtr _dl;
+        private readonly ImDrawListFlags _saved;
+
+        public FillFlags(ImDrawListPtr dl)
+        {
+            _dl = dl;
+            _saved = dl.Flags;
+            dl.Flags = _saved & ~ImDrawListFlags.AntiAliasedFill;
+        }
+
+        public void Dispose() => _dl.Flags = _saved;
+    }
+
     // A bar's fill, shaded along its length: AccentDeep where it starts, Accent, then AccentText at its tip, so the eye
     // lands where it stops. Any color but the accent (a status or role color) is drawn flat. The color's alpha is kept;
     // `brightness` scales it (1.25: hovered).

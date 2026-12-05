@@ -67,6 +67,7 @@ public static class Theme
     public static readonly uint HoverFill = Rgb(0xffffff, 0.05f);
     public static readonly uint Stroke = Rgb(0xffffff, 0.08f);
     public static readonly uint Stroke2 = Rgb(0xffffff, 0.16f);
+    public static readonly uint CardBorder = Rgb(0xffffff, 0.06f); // a card's edge at rest
 
     // text
     public static readonly uint Fg = Rgb(0xe8edf3);
@@ -83,6 +84,7 @@ public static class Theme
     public static uint AccentText { get; private set; }  // accent-colored text and thin lines on dark surfaces
     public static uint AccentTextRgb { get; private set; } // same, as 0xRRGGBB (for the radar color settings)
     public static uint AccentDeep { get; private set; }  // the accent's deep end: the foot of a bar or fill gradient
+    public static uint AccentGlint { get; private set; } // the accent turned a little toward violet and lighter: the far end of a primary fill
 
     static Theme() => Apply(AccentTheme.Blurple);
 
@@ -111,6 +113,16 @@ public static class Theme
         _ => 0x3b45b8,
     };
 
+    // A theme's glint (0xRRGGBB): the primary turned 12 degrees and a little lighter, the far end of a primary
+    // button's diagonal fill (Accent → AccentGlint at 135 degrees). Blurple's is #7b6cf6.
+    public static uint Glint(AccentTheme t) => Resolve(t) switch
+    {
+        AccentTheme.Blue => 0x8d9acc,
+        AccentTheme.Pink => 0xf6acbe,
+        AccentTheme.Emerald => 0x45d7bf,
+        _ => 0x7b6cf6,
+    };
+
     // Brightness scaled by `factor` (1.25: a hovered bar; CSS brightness()), alpha kept.
     public static uint Brighten(uint color, float factor)
     {
@@ -130,6 +142,7 @@ public static class Theme
         AccentText = Rgb(text);
         AccentTextRgb = text;
         AccentDeep = Rgb(Deep(t));
+        AccentGlint = Rgb(Glint(t));
     }
 
     // status colors (the redesign's softer set): coral, amber, emerald, soft blue
@@ -151,6 +164,18 @@ public static class Theme
         Tone.Safe => Safe,
         Tone.Warn => Warn,
         Tone.Danger => Danger,
+        _ => Muted,
+    };
+
+    // A tone's lighter tint, for text and icons on its ToneFill (a note's kind, a trend pill, a medal): easier to read
+    // than ToneColor on a tinted ground. The accent's is AccentText.
+    public static uint ToneText(Tone tone) => tone switch
+    {
+        Tone.Accent => AccentText,
+        Tone.Info => Rgb(0x9ccaff),
+        Tone.Safe => Rgb(0x6ee7b7),
+        Tone.Warn => Rgb(0xf5c37a),
+        Tone.Danger => Rgb(0xf7a08f),
         _ => Muted,
     };
 

@@ -4,6 +4,30 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.23.0 (2026-12-05)
+
+Cards get a faint edge, the hero glow turns round, and parts plugins drew themselves. Look changes: every card has a
+1 px edge at rest (`Theme.CardBorder`, 6% white; a lift card blends it to the accent on hover), and `Card.Begin(...,
+glow: true)` draws two round glows in place of the square corner fade.
+
+- `Gradient.Radial(dl, center, radii, stops)`: a radial glow like CSS radial-gradient, exact along every ray; clipped by
+  the draw list (a glow from a page's top edge). `Gradient.CornerRadial(dl, min, max, corner, radii, stops, rounding)`:
+  the same from a corner of a rounded box, trimmed to its rounding. `Gradient.ShadeRadial(...)`: recolor any shape
+  radially, as `Shade` does along a line.
+- `Gradient.Axis(min, max, degrees)` and `Gradient.Rect(dl, min, max, degrees, stops, ...)`: a fill along a CSS angle
+  (135: top-left to bottom-right). `Gradient.Bar(dl, min, max, stops, top, bottom)`: a chart bar with different top and
+  foot radii (5 px / 2 px).
+- `Card.Glow(dl, min, max)`: the hero glow on its own: the accent from the top-left, a faint safe green from the
+  bottom-right.
+- `Theme.AccentGlint` / `Theme.Glint(theme)`: the accent turned toward violet and lighter, the far end of a primary
+  fill (Blurple's is #7b6cf6). `Theme.ToneText(tone)`: a tone's lighter tint for text and icons on its fill (danger
+  #f7a08f, warn #f5c37a, safe #6ee7b7, info #9ccaff). `Theme.CardBorder`.
+- `Ui.ActionTile(id, icon, label, size, primary, enabled, why)`: an icon over a short label, the primary one on the
+  accent's diagonal fill (quick actions under a summary). `Ui.DropdownChip(id, label, tooltip)` with
+  `DropdownChipWidth` / `DropdownChipHeight`: a compact picker beside a title. `Ui.Link(id, label)`: an accent text
+  link. `Ui.DrawSpans(dl, pos, width, spans)`: one line in several colors. `Ui.WrapLines` is public.
+- `PageHead.Draw(title, subtitle, actionSize, action, figures)`: a control right after the title, centred on its line.
+
 ## v0.22.0 (2026-12-05)
 
 One motion change, additive in its signatures: bars move instead of jumping.

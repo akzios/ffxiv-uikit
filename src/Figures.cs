@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using static Noetic.Prism.Theme;
@@ -42,8 +43,15 @@ public static class PageHead
     // Draws the header across the content width and moves the cursor under it.
     public static void Draw(string title, string? subtitle, params Figure[] figures) => Draw(null, title, subtitle, figures);
 
+    // The same with a control right after the title, `actionSize`, centred on the title line (a picker of what the
+    // page shows: Ui.DropdownChip). `action` draws it at the cursor.
+    public static void Draw(string title, string? subtitle, Vector2 actionSize, Action action, params Figure[] figures)
+        => Draw(null, title, subtitle, figures, actionSize, action);
+
     // The same with a 44 px picture before the title (an item's icon when the page shows one item).
-    public static void Draw(IconDrawer? icon, string title, string? subtitle, params Figure[] figures)
+    public static void Draw(IconDrawer? icon, string title, string? subtitle, params Figure[] figures) => Draw(icon, title, subtitle, figures, default, null);
+
+    private static void Draw(IconDrawer? icon, string title, string? subtitle, Figure[] figures, Vector2 actionSize, Action? action)
     {
         var start = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
@@ -75,9 +83,19 @@ public static class PageHead
             x += size + S(Space.Md);
         }
         var textW = width - tilesW - S(Space.Lg) - (x - start.X);
+        Vector2 actionAt;
         using (Fonts.PushTitle())
         {
-            dl.AddText(new Vector2(x, y), Fade(Fg), Ui.Fit(title, textW));
+            var actionW = action != null ? actionSize.X + S(Space.Md) : 0f;
+            var shown = Ui.Fit(title, MathF.Max(0f, textW - actionW));
+            dl.AddText(new Vector2(x, y), Fade(Fg), shown);
+            actionAt = new Vector2(x + ImGui.CalcTextSize(shown).X + S(Space.Md), y + (titleH - actionSize.Y) * 0.5f);
+        }
+        if (action != null)
+        {
+            ImGui.SetCursorScreenPos(actionAt);
+            action();
+            ImGui.SetCursorScreenPos(start);
         }
         if (subtitle is { Length: > 0 })
         {
