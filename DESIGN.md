@@ -112,6 +112,8 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
 - **Loading shows the shape of what's coming** (`Ui.Skeleton`), and only after about 300 ms.
 - **Short lists inside a card are `LineRow`s**: a rule above, an icon, the title (and a muted trail), figures on the
   right in fixed columns (`LineCell`). They aren't selectable; hover shows a card or a tooltip.
+- **Rows with columns of their own use `ColumnRow`**: the kit draws the shell (click, cursor, selected / hover /
+  dragged look, a grip to drag by) and `ColumnRow.Header` over them; the plugin draws only what is in the columns.
 - **One tick box everywhere**: `Ui.DrawCheckAt` (and `DataTable.CheckCell`, `Ui.CheckTile`, which use it). A plugin
   never draws its own.
 - **A panel's head carries its one side action or its state**: `PanelHead.Draw(..., action:)` ("Remove", "Skip") or

@@ -627,6 +627,100 @@ public static class Disclosure
 }
 
 // The top of a detail panel: a 40 px icon, the title in the heading font, one muted line under it.
+// What a ColumnRow's shell reports: its rectangle, a click (never while dragged), hover, the press held (a drag), and
+// for a row with a grip, whether the grip is hovered or was just pressed (start a drag).
+public readonly record struct RowHit(Vector2 Min, Vector2 Max, bool Clicked, bool Hovered, bool Active, bool OnGrip, bool GripPressed);
+
+// A label of a ColumnRow.Header: at X (scaled px from the row's left), right-aligned in Width when Right.
+public readonly record struct HeaderLabel(string Label, float X, float Width = 0f, bool Right = false);
+
+// A selectable row whose columns the caller lays out and draws itself (a retainer with its gil, badges and venture; a
+// place with its to-do and slots): the kit draws the shell and the caller draws into Min..Max. The shell is the click
+// target, the cursor (a hand, or the move cursor while dragging or over the grip), and the look: dragged
+// (RowLook.Dragged), selected, or a hover that fades in. `grip` (unscaled px) puts a drag handle on the left, its own
+// item so pressing it never moves the window. `rule` draws a Stroke line above. A row that isn't `enabled` (locked)
+// shows no hover and never reports a click.
+public static class ColumnRow
+{
+    public static RowHit Begin(string id, float height, bool selected, bool dragging = false, float grip = 0f, bool rule = false, bool enabled = true)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        var h = S(height);
+        var gw = grip > 0 ? S(grip) : 0f;
+        bool onGrip = false, gripPressed = false;
+        if (gw > 0)
+        {
+            ImGui.InvisibleButton(id + "-grip", new Vector2(gw, h));
+            onGrip = ImGui.IsItemHovered();
+            gripPressed = ImGui.IsItemActivated();
+            ImGui.SameLine(0, 0);
+        }
+        var clicked = ImGui.InvisibleButton(id, new Vector2(MathF.Max(1, w - gw), h));
+        var hovered = enabled && (onGrip || ImGui.IsItemHovered());
+        var active = ImGui.IsItemActive();
+        if (dragging || !enabled)
+        {
+            clicked = false;
+        }
+        if (dragging || onGrip)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeNs);
+        }
+        else if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var max = p + new Vector2(w, h);
+        if (rule)
+        {
+            dl.AddLine(p, new Vector2(max.X, p.Y), Fade(Stroke));
+        }
+        var hover = Motion.Follow(id + "##hover", hovered ? 1f : 0f);
+        if (dragging)
+        {
+            RowLook.Dragged(dl, p, max);
+        }
+        else if (selected)
+        {
+            RowLook.Selected(dl, p, max);
+        }
+        else if (hover > 0.01f)
+        {
+            RowLook.Hovered(dl, p, max, hover);
+        }
+        if (gw > 0)
+        {
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                var g = FontAwesomeIcon.GripVertical.ToIconString();
+                var gs = ImGui.CalcTextSize(g);
+                dl.AddText(new Vector2(p.X + (gw - gs.X) * 0.5f, p.Y + (h - gs.Y) * 0.5f), Fade(dragging ? AccentText : onGrip ? Muted : Faint), g);
+            }
+        }
+        return new RowHit(p, max, clicked, hovered, active, onGrip, gripPressed);
+    }
+
+    // The labels over a list of ColumnRows, in small strong muted caps, placed with the rows' own column positions.
+    public static void Header(params HeaderLabel[] labels)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var w = ImGui.GetContentRegionAvail().X;
+        using (Fonts.PushSmallStrong())
+        {
+            var dl = ImGui.GetWindowDrawList();
+            foreach (var l in labels)
+            {
+                var text = l.Label.ToUpperInvariant();
+                var x = l.Right ? p.X + l.X + l.Width - ImGui.CalcTextSize(text).X : p.X + l.X;
+                dl.AddText(new Vector2(x, p.Y), Fade(Muted), text);
+            }
+            ImGui.Dummy(new Vector2(w, ImGui.GetTextLineHeight() + S(Space.Xs)));
+        }
+    }
+}
+
 // The head of a group in a list (one character's retainers): 30 px, a muted icon, the title in Strong, a small muted
 // note after it (a world), and on the right a small muted summary, optionally led by a gil amount with the coin
 // ("1.2M (coin) · 18/60 listed"). Not clickable.
@@ -680,37 +774,62 @@ public readonly record struct LineCell(string Text, uint Color = 0, float Width 
 // A dense row inside a card (a short list under a heading: currencies, price moves, retainers at a glance): a Stroke
 // rule above, an optional icon, the title (with a muted " · trail" after it when there is room), and figures on the
 // right, the last cell at the right edge. Not selectable; returns true while hovered, so the caller can show a card or
-// a tooltip for it.
+// a tooltip for it. Options: `strong` sets the title in Strong (a to-do); `reserve` (unscaled px) keeps room at the
+// right for a control the caller draws there itself (a button); `lead` is a muted Mono column before everything (a
+// time, "14:05", `leadWidth` wide) and `dot` a small status dot before the title (an activity feed).
 public static class LineRow
 {
+    // `sub` is a small muted line under the title (a two-line row); `fill` (0..1, negative for none) a thin meter under
+    // it instead, in `fillColor` (0 = Accent), as a share of the best; `hoverable` gives the row the kit's hover look.
     public static bool Draw(IconDrawer? icon, string title, string? trail = null, IReadOnlyList<LineCell>? cells = null,
-        float height = 36f, float iconSize = 22f, bool rule = true, uint titleColor = 0)
+        float height = 36f, float iconSize = 22f, bool rule = true, uint titleColor = 0, bool strong = false, float reserve = 0f,
+        string? lead = null, float leadWidth = 48f, uint dot = 0, string? sub = null, float fill = -1f, uint fillColor = 0,
+        bool hoverable = false)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var p = ImGui.GetCursorScreenPos();
         var h = S(height);
+        ImGui.Dummy(new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
         var dl = ImGui.GetWindowDrawList();
+        if (hoverable && hovered)
+        {
+            RowLook.Hovered(dl, p, p + new Vector2(w, h));
+        }
         if (rule)
         {
             dl.AddLine(p, p + new Vector2(w, 0), Fade(Stroke));
         }
         var x = p.X;
+        if (lead is not null)
+        {
+            using (Fonts.PushMono())
+            {
+                dl.AddText(new Vector2(x, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Muted), lead);
+            }
+            x += S(leadWidth);
+        }
+        if (dot != 0)
+        {
+            dl.AddCircleFilled(new Vector2(x + S(3), p.Y + h * 0.5f), S(3.5f), Fade(dot));
+            x += S(Space.Md);
+        }
         if (icon is not null)
         {
             var size = S(iconSize);
             icon(dl, new Vector2(x, p.Y + (h - size) * 0.5f), size);
             x += size + S(Space.Sm);
         }
-        var right = p.X + w;
+        var right = p.X + w - (reserve > 0 ? S(reserve) + S(Space.Sm) : 0f);
         if (cells is not null)
         {
             for (var i = cells.Count - 1; i >= 0; i--)
             {
                 var c = cells[i];
                 using var font = c.Small ? Fonts.PushSmall() : Fonts.PushMono();
-                var tw = ImGui.CalcTextSize(c.Text).X;
-                var colW = c.Width > 0 ? MathF.Max(S(c.Width), tw) : tw;
-                var tx = c.Left ? right - colW : right - tw;
+                var cw = ImGui.CalcTextSize(c.Text).X;
+                var colW = c.Width > 0 ? MathF.Max(S(c.Width), cw) : cw;
+                var tx = c.Left ? right - colW : right - cw;
                 dl.AddText(new Vector2(tx, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(c.Color == 0 ? Fg : c.Color),
                     c.Left ? Ui.Fit(c.Text, colW) : c.Text);
                 right -= colW + S(Space.Md);
@@ -718,19 +837,47 @@ public static class LineRow
         }
         var room = right - x;
         var lh = ImGui.GetTextLineHeight();
-        var shown = Ui.Fit(title, room);
-        dl.AddText(new Vector2(x, p.Y + (h - lh) * 0.5f), Fade(titleColor == 0 ? Fg : titleColor), shown);
-        if (trail is { Length: > 0 } && ReferenceEquals(shown, title))
+        float below = 0;
+        if (sub is { Length: > 0 })
         {
-            var tw = ImGui.CalcTextSize(title).X;
-            var rest = room - tw;
-            if (rest > S(24))
+            using (Fonts.PushSmall())
             {
-                dl.AddText(new Vector2(x + tw, p.Y + (h - lh) * 0.5f), Fade(Muted), Ui.Fit(" · " + trail, rest));
+                below = S(2) + ImGui.GetTextLineHeight();
             }
         }
-        ImGui.Dummy(new Vector2(w, h));
-        return ImGui.IsItemHovered();
+        else if (fill >= 0)
+        {
+            below = S(Space.Xs) * 2;
+        }
+        var ty = p.Y + (h - lh - below) * 0.5f;
+        string shown;
+        float tw;
+        using (strong ? Fonts.PushStrong() : null)
+        {
+            shown = Ui.Fit(title, room);
+            dl.AddText(new Vector2(x, ty), Fade(titleColor == 0 ? Fg : titleColor), shown);
+            tw = ImGui.CalcTextSize(shown).X;
+        }
+        if (trail is { Length: > 0 } && ReferenceEquals(shown, title))
+        {
+            var rest = room - tw;
+            if (rest > S(40))
+            {
+                dl.AddText(new Vector2(x + tw, ty), Fade(Muted), Ui.Fit(" · " + trail, rest));
+            }
+        }
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, ty + lh + S(2)), Fade(Muted), Ui.Fit(sub, room));
+            }
+        }
+        else if (fill >= 0)
+        {
+            Charts.DrawMeter(dl, new Vector2(x, ty + lh + S(Space.Xs)), room, MathF.Min(fill, 1f), fillColor == 0 ? Accent : fillColor, 0f, 0u);
+        }
+        return hovered;
     }
 }
 

@@ -4,6 +4,19 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.25.0 (2026-12-05)
+
+Additive: the rest of what Prospect drew itself.
+
+- `ColumnRow.Begin(id, height, selected, dragging, grip, rule, enabled)`: the shell of a selectable row whose columns
+  the caller draws (the click target, the hand or move cursor, the dragged / selected / fading hover look, an optional
+  drag grip as its own item). Returns `RowHit` (Min, Max, Clicked, Hovered, Active, OnGrip, GripPressed).
+  `ColumnRow.Header(params HeaderLabel[])`: small caps labels placed at the rows' column positions.
+- `LineRow.Draw(...)` takes `strong` (a to-do title), `reserve` (room for a control the caller draws at the right),
+  `lead` / `leadWidth` (a time column), `dot` (an activity dot), `sub` (a second line), `fill` / `fillColor` (a share
+  meter under the title) and `hoverable`.
+- `DESIGN.md` §7: column rows.
+
 ## v0.24.0 (2026-12-05)
 
 Additive: parts Prospect drew itself, moved into the kit so plugins don't hand-draw them. One look change: every tick
