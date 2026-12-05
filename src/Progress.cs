@@ -21,8 +21,33 @@ public enum StepState
 // Progress for running jobs: a thin bar and a list of steps (done with a check, current with a ring, next as a dot).
 public static class Progress
 {
-    // A 4 px rounded bar, `fraction` 0..1, in `color` (0 = Accent), across `width` (0 = the content width).
-    public static void Bar(float fraction, float width = 0f, uint color = 0, float height = 4f)
+    private static int _frame = -1;
+    private static readonly Dictionary<uint, int> Order = [];
+
+    // A bar's fill as drawn: it grows in the first time the bar is shown, then moves from its last value when the value
+    // changes (Motion.Fill). `id` names the bar; without one it is keyed by its window and its order there this frame.
+    private static float Animated(string? id, float fraction)
+    {
+        var key = id;
+        if (key is null)
+        {
+            var frame = ImGui.GetFrameCount();
+            if (frame != _frame)
+            {
+                _frame = frame;
+                Order.Clear();
+            }
+            var window = ImGui.GetID("##progress");
+            Order.TryGetValue(window, out var n);
+            Order[window] = n + 1;
+            key = $"##progress{window}:{n}";
+        }
+        return Motion.Follow(key, fraction, Motion.Fill) * Motion.Appear(key + "##in", 0.1f, Motion.Fill);
+    }
+
+    // A 4 px rounded bar, `fraction` 0..1, in `color` (0 = Accent), across `width` (0 = the content width). The fill
+    // moves from its last value (`id` keeps it apart from other bars; see Animated).
+    public static void Bar(float fraction, float width = 0f, uint color = 0, float height = 4f, string? id = null)
     {
         var w = width > 0 ? width : ImGui.GetContentRegionAvail().X;
         var h = S(height);
@@ -30,7 +55,7 @@ public static class Progress
         ImGui.Dummy(new Vector2(w, h));
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(p, p + new Vector2(w, h), Fade(Track), h * 0.5f);
-        var f = Math.Clamp(fraction, 0f, 1f);
+        var f = Animated(id, Math.Clamp(fraction, 0f, 1f));
         if (f > 0)
         {
             Gradient.Fill(dl, p, p + new Vector2(MathF.Max(h, w * f), h), color == 0 ? Accent : color, h * 0.5f);
@@ -41,7 +66,7 @@ public static class Progress
     // `mark` (a best or a target, 0..1), and a line of small labels under it: `left` and `right` at the ends in Muted,
     // `at` in Fg under the end of the fill (kept clear of the end labels). `width` 0 = the content width.
     public static void Reach(float fraction, float width = 0f, uint color = 0, float? mark = null, string? left = null, string? at = null,
-        string? right = null)
+        string? right = null, string? id = null)
     {
         var w = width > 0 ? width : ImGui.GetContentRegionAvail().X;
         var h = S(6);
@@ -49,7 +74,7 @@ public static class Progress
         var p = ImGui.GetCursorScreenPos() + new Vector2(0, tick);
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(p, p + new Vector2(w, h), Fade(Track), h * 0.5f);
-        var f = Math.Clamp(fraction, 0f, 1f);
+        var f = Animated(id, Math.Clamp(fraction, 0f, 1f));
         if (f > 0)
         {
             Gradient.Fill(dl, p, p + new Vector2(MathF.Max(h, w * f), h), color == 0 ? Accent : color, h * 0.5f);

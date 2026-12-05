@@ -118,6 +118,9 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
   (`Gradient.Column`). The track stays flat. Status and role colors (Warn, Danger, a split bar's parts) stay flat, so
   the ramp always means the accent. Kit parts already do this: draw a bar with `Progress`, `Charts.Meter` /
   `DrawMeter`, `Charts.DrawSplit` or `Charts.Columns`, never by hand.
+- **Bars move, they don't jump.** A bar grows in the first time it's shown and moves from its last value after that
+  (`Progress.Bar`, `Progress.Reach`, `Charts.ScoreBar`, a row's `RowFigure.Fill`, `Charts.Ring`); give a bar an `id`
+  where bars come and go.
 - **A hovered column brightens** 1.25x (`brightness` on `Gradient.Fill` / `Column`, or `Theme.Brighten`).
 - **What you drag lifts.** A row being dragged to reorder draws `RowLook.Dragged`: a soft drop shadow, an accent tint
   and edge. Nothing else in a list casts a shadow.

@@ -210,9 +210,12 @@ public static class Charts
         var h = S(6);
         var y = p.Y + (lineH - h) * 0.5f;
         dl.AddRectFilled(new Vector2(barX, y), new Vector2(barX + barW, y + h), Fade(Track), h * 0.5f);
-        if (fill > 0)
+        // the fill moves from its last value (keyed by the window and the label)
+        var key = $"##score{ImGui.GetID("##score")}:{label}";
+        var shown = Motion.Follow(key, Math.Clamp(fill, 0f, 1f), Motion.Fill) * Motion.Appear(key + "##in", 0.1f, Motion.Fill);
+        if (shown > 0.001f)
         {
-            Gradient.Fill(dl, new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * Math.Clamp(fill, 0f, 1f)), y + h), color == 0 ? Accent : color, h * 0.5f,
+            Gradient.Fill(dl, new Vector2(barX, y), new Vector2(barX + MathF.Max(h, barW * shown), y + h), color == 0 ? Accent : color, h * 0.5f,
                 brightness: hovered ? 1.25f : 1f);
         }
         using (Fonts.PushMono())

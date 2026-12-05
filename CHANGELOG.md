@@ -4,6 +4,16 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.22.0 (2026-12-05)
+
+One motion change, additive in its signatures: bars move instead of jumping.
+
+- `Progress.Bar(..., id)` and `Progress.Reach(..., id)`: the fill grows in the first time the bar is shown, then moves
+  from its last value when the value changes (`Motion.Fill`). Without an `id` a bar is keyed by its window and its order
+  there in the frame; pass one where bars come and go (a filtered list).
+- `Charts.ScoreBar`: the same, keyed by its window and its label.
+- "Reduce motion" (Motion.Enabled off) draws every bar at its value at once, as before.
+
 ## v0.21.0 (2026-12-05)
 
 Additive: the parts Horizon's design canvas called for, so plugins don't draw them themselves.
