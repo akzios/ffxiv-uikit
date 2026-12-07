@@ -4,6 +4,10 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.30.0 (2026-12-06)
+
+- `Badge.DrawAt(dl, p, text, uint color, ...)`: a badge in an app's own tint (fill at 16 %), for source tags.
+
 ## v0.29.0 (2026-12-06)
 
 - `PageHead.Draw` overloads with a `BadgeSpec status`: a state pill leading the muted line under the title, centred

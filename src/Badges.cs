@@ -176,6 +176,25 @@ public static class Badge
         }
     }
 
+    // DrawAt in an app's own tint (`color`, fill at 16 %): a source tag such as "FF Logs", where the tint says what kind
+    // of thing it is rather than a state.
+    public static float DrawAt(ImDrawListPtr dl, Vector2 p, string text, uint color, float limit = float.MaxValue, bool roomy = false)
+    {
+        using (Fonts.PushSmallStrong())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var pad = roomy ? new Vector2(S(8), S(3)) : new Vector2(S(6), S(2));
+            var size = ts + pad * 2;
+            if (p.X + size.X > limit)
+            {
+                return limit;
+            }
+            dl.AddRectFilled(p, p + size, Fade(WithAlpha(color, 0.16f)), size.Y * 0.5f);
+            dl.AddText(p + pad, Fade(color), text);
+            return p.X + size.X + S(Space.Xs);
+        }
+    }
+
     // An 8 px status dot, vertically centred on a text line.
     public static void Dot(uint color)
     {
