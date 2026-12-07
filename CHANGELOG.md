@@ -4,6 +4,10 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.32.0 (2026-12-06)
+
+- `LinkRow.Draw(..., removable)`: `false` for a link the player can open but not remove (no × on hover).
+
 ## v0.31.1 (2026-12-06)
 
 - `BeginDropdown` with an `icon`: the picture is 20 px, 12 px in from the edge and 8 px before the label (it was up to

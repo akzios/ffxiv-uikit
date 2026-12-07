@@ -13,14 +13,14 @@ public enum LinkRowClick
     Remove,
 }
 
-// A row for a saved link (a plan, a video, a doc): a tinted icon, the name over its site in mono, an external-link
-// mark at the end and, on hover, a × to remove it. 46 px tall; hover uses RowLook and nudges the row 2 px right.
+// A row for a link (a plan, a video, a doc): a tinted icon, the name over its site in mono, an external-link mark at
+// the end and, when `removable` (a link the player saved), a × on hover to remove it. 46 px tall; hover uses RowLook and nudges the row 2 px right.
 // Returns what was clicked; the caller opens or removes the link.
 public static class LinkRow
 {
     public static float Height => S(46);
 
-    public static LinkRowClick Draw(string id, IconDrawer? icon, string title, string site, string? tooltip = null)
+    public static LinkRowClick Draw(string id, IconDrawer? icon, string title, string site, string? tooltip = null, bool removable = true)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var h = Height;
@@ -50,19 +50,19 @@ public static class LinkRow
         var extX = p.X + w - S(8) - extSize.X;
         var crossMin = new Vector2(extX - S(10) - crossSize.X - S(4), p.Y + (h - crossSize.Y) * 0.5f - S(4));
         var crossMax = crossMin + crossSize + new Vector2(S(8), S(8));
-        var overCross = hovered && ImGui.IsMouseHoveringRect(crossMin, crossMax);
+        var overCross = removable && hovered && ImGui.IsMouseHoveringRect(crossMin, crossMax);
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
         {
             var font = ImGui.GetFont();
             dl.AddText(font, ImGui.GetFontSize() * 0.8f, new Vector2(extX, p.Y + (h - extSize.Y) * 0.5f), Fade(Muted), ext);
-            if (hover > 0.01f)
+            if (removable && hover > 0.01f)
             {
                 dl.AddText(font, ImGui.GetFontSize() * 0.85f, crossMin + new Vector2(S(4), S(4)), Fade(WithAlpha(overCross ? Fg : Muted, hover)), cross);
             }
         }
 
         // the name over its site
-        var room = crossMin.X - S(Space.Sm) - x;
+        var room = (removable ? crossMin.X : extX) - S(Space.Sm) - x;
         float lh, sh;
         lh = ImGui.GetTextLineHeight();
         using (Fonts.PushMono())
