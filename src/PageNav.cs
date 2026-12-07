@@ -14,11 +14,13 @@ public enum PageNavClick
     Previous,
     Next,
     Action,
+    Crumb,  // one of the trail's middle crumbs (its index in PageNav.Draw's `crumb`)
 }
 
 // The strip above an opened page (a full page reached from a list's preview panel): "‹ Back" to the list, "/ where you
 // are", then on the right "‹ previous" and "next ›" in that list and the page's one action. Every control is a quiet
-// chip of ControlHeight, so the row lines up with toolbars. Generic: the app passes the labels and handles the click.
+// chip of ControlHeight, so the row lines up with toolbars. A page two levels down passes a trail: "‹ Collections / Mounts /
+// Wings of Ruin", the root a chip, the middle a quiet crumb. Generic: the app passes the labels and handles the click.
 //
 //   switch (PageNav.Draw("##nav", "Retainers", "Culina", previous: "Mira", next: "Sol", action: "Open in game"))
 //   {
@@ -26,8 +28,15 @@ public enum PageNavClick
 //   }
 public static class PageNav
 {
-    public static PageNavClick Draw(string id, string back, string title, string? previous = null, string? next = null, string? action = null)
+    public static PageNavClick Draw(string id, string back, string title, string? previous = null, string? next = null, string? action = null) =>
+        Draw(id, back, [], title, out _, previous, next, action);
+
+    // The same strip a level deeper: "‹ Root" stays the chip, then each of `trail` as a quiet text crumb you can click
+    // ("/ Mounts"), then "/ where you are". A crumb click returns Crumb with its index in `crumb` (-1 otherwise).
+    public static PageNavClick Draw(string id, string back, string[] trail, string title, out int crumb, string? previous = null, string? next = null,
+        string? action = null)
     {
+        crumb = -1;
         var click = PageNavClick.None;
         var start = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
@@ -47,6 +56,25 @@ public static class PageNav
             var y = start.Y + (h - ImGui.GetTextLineHeight()) * 0.5f;
             dl.AddText(new Vector2(x, y), Fade(Muted), "/");
             x += ImGui.CalcTextSize("/").X + gap;
+            for (var i = 0; i < trail.Length; i++)
+            {
+                var size = new Vector2(ImGui.CalcTextSize(trail[i]).X, h);
+                ImGui.SetCursorScreenPos(new Vector2(x, start.Y));
+                if (ImGui.InvisibleButton($"{id}-crumb{i}", size))
+                {
+                    click = PageNavClick.Crumb;
+                    crumb = i;
+                }
+                var hovered = ImGui.IsItemHovered();
+                if (hovered)
+                {
+                    ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+                }
+                dl.AddText(new Vector2(x, y), Fade(hovered ? Fg : Rgb(0xc4ccd6)), trail[i]);
+                x += size.X + gap;
+                dl.AddText(new Vector2(x, y), Fade(Muted), "/");
+                x += ImGui.CalcTextSize("/").X + gap;
+            }
         }
         using (Fonts.PushStrong())
         {

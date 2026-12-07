@@ -4,6 +4,14 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.33.0 (2026-12-07)
+
+- `PageNav.Draw(id, back, trail, title, out crumb, ...)`: a page two levels down shows its trail ("‹ Collections / Mounts /
+  Wings of Ruin"); the root stays the chip, each middle level is a quiet text crumb that returns `PageNavClick.Crumb`.
+- `MeterCard`: a card that opens a list and says how far along it is (icon tile, name and percentage, a thin meter, a
+  count and a note); lifts on hover, rises in.
+- `Ui.MenuHeading(label)`: a small uppercase group heading inside a dropdown or popup menu.
+
 ## v0.32.0 (2026-12-06)
 
 - `LinkRow.Draw(..., removable)`: `false` for a link the player can open but not remove (no × on hover).

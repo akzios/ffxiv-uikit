@@ -1871,6 +1871,20 @@ public static class Ui
         return clicked;
     }
 
+    // A group heading inside a dropdown or popup menu: small uppercase muted text with room above it (less for the
+    // first), so a long menu reads in groups ("RIDES AND COMPANIONS").
+    public static void MenuHeading(string label, bool first = false)
+    {
+        var w = MathF.Max(S(200), ImGui.GetContentRegionAvail().X);
+        var h = S(first ? 20 : 28);
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(w, h));
+        using (Fonts.PushSmallStrong())
+        {
+            ImGui.GetWindowDrawList().AddText(new Vector2(p.X + S(Space.Md), p.Y + h - ImGui.GetTextLineHeight() - S(4)), Fade(Muted), label.ToUpperInvariant());
+        }
+    }
+
     // Draws a menu row over the item just submitted (an InvisibleButton at `p` of w x h).
     // The width a menu row needs to show `label` and `count` whole (scaled).
     public static float MenuRowWidth(string label, string? count = null)
