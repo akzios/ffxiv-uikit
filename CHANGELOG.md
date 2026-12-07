@@ -4,6 +4,13 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.29.0 (2026-12-06)
+
+- `PageHead.Draw` overloads with a `BadgeSpec status`: a state pill leading the muted line under the title, centred
+  with it (a duty page's "Unlocked · not cleared" before "Savage · Endwalker · level 90"). Existing overloads unchanged.
+- `Progress.Node`: one step of a short vertical path, a 28 px round mark (done, current breathing, locked, unknown
+  dashed) on a rail, with a title and a muted line.
+
 ## v0.28.0 (2026-12-06)
 
 Layout fixes from a sweep of the picture parts, and two optional parameters. Nothing existing changes signature.

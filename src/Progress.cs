@@ -114,6 +114,91 @@ public static class Progress
         }
     }
 
+    // One step of a short vertical path ("what clearing it opens": the story done, the duty you're at, what comes after):
+    // a 28 px round mark (done: a green dot with a tick; current: the accent dot with an arrow, breathing; next or
+    // later: a ring with a lock; unknown: a dashed ring), a rail down to the next step unless `last`, the title and an
+    // optional muted line under it. The mark pops in once per `id`.
+    public static void Node(string id, StepState state, string title, string? sub = null, bool last = false)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var d = S(28);
+        float titleH, subH = 0;
+        using (Fonts.PushBody())
+        {
+            titleH = ImGui.GetTextLineHeight();
+        }
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                subH = ImGui.GetTextLineHeight() + S(2);
+            }
+        }
+        var rowH = MathF.Max(d, S(4) + titleH + subH);
+        var h = rowH + (last ? 0 : S(Space.Lg));
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(w, h));
+        var dl = ImGui.GetWindowDrawList();
+        var c = new Vector2(p.X + d * 0.5f, p.Y + d * 0.5f);
+        if (!last)
+        {
+            dl.AddRectFilled(new Vector2(c.X - S(1), p.Y + d), new Vector2(c.X + S(1), p.Y + h), Fade(WithAlpha(Fg, 0.08f)));
+        }
+        var pop = Motion.Appear(id + "##node");
+        var r = d * 0.5f * (0.6f + 0.4f * pop);
+        uint ink;
+        FontAwesomeIcon glyph;
+        switch (state)
+        {
+            case StepState.Done:
+                dl.AddCircleFilled(c, r, Fade(Safe));
+                ink = Rgb(0x05261b);
+                glyph = FontAwesomeIcon.Check;
+                break;
+            case StepState.Current:
+                // a soft ring breathing out from the mark
+                var t = Motion.Pulse(2.4f);
+                if (t > 0)
+                {
+                    dl.AddCircle(c, r + S(7) * t, Fade(WithAlpha(Accent, 0.5f * (1 - t))), 0, S(2));
+                }
+                dl.AddCircleFilled(c, r, Fade(Accent));
+                ink = AccentInk;
+                glyph = FontAwesomeIcon.ArrowRight;
+                break;
+            case StepState.Unknown:
+                Ui.DrawDashedPill(dl, c - new Vector2(r), c + new Vector2(r), WithAlpha(Fg, 0.3f));
+                ink = Muted;
+                glyph = FontAwesomeIcon.Question;
+                break;
+            default:
+                dl.AddCircle(c, r - S(0.75f), Fade(WithAlpha(Fg, 0.18f)), 0, S(1.5f));
+                ink = Muted;
+                glyph = FontAwesomeIcon.Lock;
+                break;
+        }
+        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        {
+            var g = glyph.ToIconString();
+            var scale = 0.7f * pop;
+            var gs = ImGui.CalcTextSize(g) * scale;
+            dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, c - gs * 0.5f, Fade(ink), g);
+        }
+        var x = p.X + d + S(Space.Md);
+        var ty = p.Y + (sub is { Length: > 0 } ? S(4) : (d - titleH) * 0.5f);
+        using (Fonts.PushBody())
+        {
+            dl.AddText(new Vector2(x, ty), Fade(state is StepState.Next or StepState.Skipped ? Fg2 : Fg), Ui.Fit(title, p.X + w - x));
+        }
+        if (sub is { Length: > 0 })
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(x, ty + titleH + S(2)), Fade(Muted), Ui.Fit(sub, p.X + w - x));
+            }
+        }
+    }
+
     // One step row: a state mark, the label (Fg for done and current, Muted otherwise) and an optional trailing note.
     // `note` adds a muted line under the label ("You're Carpenter 24 · read live"); the mark stays on the label's line.
     public static void Step(StepState state, string label, string? trailing = null, string? note = null)

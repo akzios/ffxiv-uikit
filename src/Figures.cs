@@ -56,8 +56,18 @@ public static class PageHead
     public static void Draw(PictureDrawer picture, float pictureWidth, float pictureHeight, string title, string? subtitle, params Figure[] figures)
         => Draw(null, title, subtitle, figures, default, null, picture, new Vector2(pictureWidth, pictureHeight));
 
+    // The same with a state pill leading the muted line ("Unlocked · not cleared" before "Savage · Endwalker · level 90"):
+    // what the page's subject is to you, beside what it is.
+    public static void Draw(PictureDrawer picture, float pictureWidth, float pictureHeight, string title, BadgeSpec status, string? subtitle,
+        params Figure[] figures)
+        => Draw(null, title, subtitle, figures, default, null, picture, new Vector2(pictureWidth, pictureHeight), status);
+
+    // The same with a 44 px picture and a state pill leading the muted line.
+    public static void Draw(IconDrawer? icon, string title, BadgeSpec status, string? subtitle, params Figure[] figures)
+        => Draw(icon, title, subtitle, figures, default, null, null, default, status);
+
     private static void Draw(IconDrawer? icon, string title, string? subtitle, Figure[] figures, Vector2 actionSize, Action? action,
-        PictureDrawer? picture = null, Vector2 pictureSize = default)
+        PictureDrawer? picture = null, Vector2 pictureSize = default, BadgeSpec? status = null)
     {
         var start = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
@@ -72,11 +82,11 @@ public static class PageHead
         {
             titleH = ImGui.GetTextLineHeight();
         }
-        if (subtitle is { Length: > 0 })
+        if (subtitle is { Length: > 0 } || status is not null)
         {
             using (Fonts.PushBody())
             {
-                subH = ImGui.GetTextLineHeight() + S(4);
+                subH = MathF.Max(ImGui.GetTextLineHeight(), status is null ? 0f : Badge.HeightAt()) + S(6);
             }
         }
         var y = start.Y + h - titleH - subH;
@@ -115,11 +125,31 @@ public static class PageHead
             action();
             ImGui.SetCursorScreenPos(start);
         }
-        if (subtitle is { Length: > 0 })
+        if (subtitle is { Length: > 0 } || status is not null)
         {
             using (Fonts.PushBody())
             {
-                dl.AddText(new Vector2(x, y + titleH + S(4)), Fade(Muted), Ui.Fit(subtitle, textW));
+                // the pill and the line share one middle
+                var lineY = y + titleH + S(6);
+                var mid = lineY + (subH - S(6)) * 0.5f;
+                var sx = x;
+                if (status is { } st)
+                {
+                    var bh = Badge.HeightAt();
+                    var bp = new Vector2(x, mid - bh * 0.5f);
+                    // both return the x after the pill and its 4 px gap
+                    var after = st.Dashed ? Badge.DrawDashedAt(dl, bp, st.Text) : Badge.DrawAt(dl, bp, st.Text, st.Tone, x + textW);
+                    var bw = MathF.Max(0f, after - bp.X - S(Space.Xs));
+                    if (st.Tooltip is { Length: > 0 } tip && bw > 0 && ImGui.IsMouseHoveringRect(bp, bp + new Vector2(bw, bh)) && ImGui.IsWindowHovered())
+                    {
+                        Ui.Tooltip(tip);
+                    }
+                    sx = after + S(Space.Sm) - S(Space.Xs);
+                }
+                if (subtitle is { Length: > 0 })
+                {
+                    dl.AddText(new Vector2(sx, mid - ImGui.GetTextLineHeight() * 0.5f), Fade(Muted), Ui.Fit(subtitle, textW - (sx - x)));
+                }
             }
         }
 
