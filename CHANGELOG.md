@@ -4,6 +4,15 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.35.0 (2026-12-07)
+
+- `BannerHead`: a page head drawn on a picture: the picture covers a wide rounded panel, darkened from the left and the
+  foot; a tag, an avatar, the title and one line; up to two figures on glass at the right that open something.
+- `FilmTile`: a picture tile for a strip ("Lately"): a wide rounded picture, a title and one muted line; dashed for
+  something known only within a window of time. Lifts on hover.
+- `Picture.Drifting`: a game texture covering its box with a slow zoom and pan, still when motion is off.
+- `PageHead.Tile` takes an optional surface and edge colour (glass on a picture).
+
 ## v0.34.0 (2026-12-07)
 
 - `AreaCard`: a card that opens one area of a home page: a picture header with a tag (and an optional overlay), the

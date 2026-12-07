@@ -29,6 +29,15 @@ public static class Picture
         Draw(dl, Wrap(iconId), min, max, rounding, fit, trim, zoom, focus, dim ? Dimmed : 0xFFFFFFFF);
     };
 
+    // A game texture covering its box with a slow drift (a gentle zoom and pan over most of a minute, there and back):
+    // a page's backdrop (BannerHead). Still when motion is off.
+    public static PictureDrawer Drifting(uint iconId, float rounding = 0f, float trim = 0.01f, Vector2? focus = null) => (dl, min, max) =>
+    {
+        var t = Motion.Enabled ? 0.5f - 0.5f * MathF.Cos((float)(ImGui.GetTime() * MathF.Tau / 48.0)) : 0f;
+        var f = focus ?? new Vector2(0.5f, 0.5f);
+        Draw(dl, Wrap(iconId), min, max, rounding, Fit.Cover, trim, 1.02f + 0.05f * t, new Vector2(f.X + 0.04f * t, f.Y));
+    };
+
     // The tint for a dimmed picture: about 40 % strong and a little darker.
     public static readonly uint Dimmed = Rgb(0xb8bcc2, 0.42f);
 

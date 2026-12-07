@@ -163,11 +163,12 @@ public static class PageHead
         ImGui.Dummy(new Vector2(width, h));
     }
 
-    // One tile drawn with the draw list (no widget). Used by Draw; also usable on its own.
-    public static void Tile(ImDrawListPtr dl, Vector2 p, Vector2 size, Figure f)
+    // One tile drawn with the draw list (no widget). Used by Draw; also usable on its own. `surface` and `edge` (0: the
+    // card's) let it sit on a picture as glass (BannerHead).
+    public static void Tile(ImDrawListPtr dl, Vector2 p, Vector2 size, Figure f, uint surface = 0, uint edge = 0)
     {
-        dl.AddRectFilled(p, p + size, Fade(Frame), S(10));
-        dl.AddRect(p, p + size, Fade(Stroke), S(10));
+        dl.AddRectFilled(p, p + size, Fade(surface == 0 ? Frame : surface), S(10));
+        dl.AddRect(p, p + size, Fade(edge == 0 ? Stroke : edge), S(10));
         var x = p.X + S(Space.Md);
         var y = p.Y + S(10);
         var inner = size.X - S(Space.Md) * 2;
