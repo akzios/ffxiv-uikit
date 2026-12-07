@@ -40,10 +40,12 @@ public static class Ui
         ImGui.TextUnformatted(text);
     }
 
-    public static void Wrapped(string text, uint color)
+    // Wraps at the content region's right edge (a table cell's in a table). Text in a column laid out by hand (SameLine,
+    // a group) passes `wrapWidth` (scaled): it then wraps that far from the cursor, as an outer PushTextWrapPos would.
+    public static void Wrapped(string text, uint color, float wrapWidth = 0f)
     {
         using var c = ImRaii.PushColor(ImGuiCol.Text, color);
-        using var w = ImRaii.TextWrapPos(0f);
+        using var w = ImRaii.TextWrapPos(wrapWidth > 0f ? ImGui.GetCursorPosX() + wrapWidth : 0f);
         ImGui.TextUnformatted(text);
     }
 
@@ -1117,9 +1119,22 @@ public static class Ui
         var check = met == true ? S(16) : 0f;
         var pad = new Vector2(S(10), S(5));
         var size = new Vector2(ts.X + check, ts.Y) + pad * 2;
-        if (ImGui.GetCursorScreenPos().X + size.X > ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X && ImGui.GetCursorPosX() > ImGui.GetCursorStartPos().X + 1)
+        // wraps against the room left from the cursor (a table cell or column, not only the window), only after SameLine
+        // (the cursor still on the previous item's line, right of it)
+        var at = ImGui.GetCursorScreenPos();
+        if (size.X > ImGui.GetContentRegionAvail().X && at.Y < ImGui.GetItemRectMax().Y && at.X >= ImGui.GetItemRectMax().X)
         {
             ImGui.NewLine();
+        }
+        // a chip wider than a whole line (a long quest name in a narrow panel) ends in "…" with the whole text on hover
+        var avail = ImGui.GetContentRegionAvail().X;
+        if (size.X > avail && avail > 0)
+        {
+            var full = text;
+            text = Fit(text, MathF.Max(0f, avail - pad.X * 2 - check));
+            ts = ImGui.CalcTextSize(text);
+            size = new Vector2(ts.X + check, ts.Y) + pad * 2;
+            tooltip = tooltip is { Length: > 0 } ? full + "\n" + tooltip : full;
         }
         var p = ImGui.GetCursorScreenPos();
         var dl = ImGui.GetWindowDrawList();

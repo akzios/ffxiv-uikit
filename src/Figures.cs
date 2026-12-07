@@ -91,7 +91,10 @@ public static class PageHead
         else if (picture is not null)
         {
             var size = new Vector2(S(pictureSize.X), S(pictureSize.Y));
-            var pmin = new Vector2(x, y + (titleH + subH - size.Y) * 0.5f);
+            // centred on the title and subtitle, but kept inside the header: a banner taller than the text (69 px
+            // against 44) would otherwise hang ~12 px below the Dummy and over the content under the header
+            var py = y + (titleH + subH - size.Y) * 0.5f;
+            var pmin = new Vector2(x, MathF.Max(start.Y, MathF.Min(py, start.Y + h - size.Y)));
             var appear = Motion.Appear("##pagehead-picture-" + title);
             Gradient.Shadow(dl, pmin, pmin + size, S(14), Fade(Rgb(0x000000, 0.4f * appear)), S(16), new Vector2(0, S(8)));
             picture(dl, pmin, pmin + size);

@@ -52,13 +52,23 @@ public static class Picture
     public static void Header(string id, float height, PictureDrawer? picture, string? tag = null, float overlap = 0f)
     {
         var win = ImGui.GetWindowPos();
-        var w = ImGui.GetWindowWidth();
-        var pad = ImGui.GetStyle().WindowPadding;
+        // where content starts on screen (inside the padding, scrolled). The window's own padding comes from it, not
+        // from the style: Card.Begin pops its padding after BeginChild, so style.WindowPadding is the parent's.
+        var start = win + ImGui.GetCursorStartPos();
+        var padX = start.X - win.X + ImGui.GetScrollX();
+        // the right edge stops at a vertical scrollbar (the content region's right end plus the padding), or the
+        // picture covers it
+        var w = ImGui.GetWindowContentRegionMax().X + padX;
+        // a lift card moves its content up by its lift (the cursor starts above the padding): the picture rises with
+        // the card's box; a scrolled body scrolls it away with the rest
+        var scroll = ImGui.GetScrollY();
+        var lift = Math.Clamp(ImGui.GetCursorScreenPos().Y - start.Y, -S(Card.LiftOffset + 1), 0f);
         var appear = Motion.Appear(id + "##in");
-        var min = win;
-        var max = win + new Vector2(w, S(height));
+        var min = new Vector2(win.X, win.Y - scroll + lift);
+        var max = min + new Vector2(w, S(height));
         var dl = ImGui.GetWindowDrawList();
-        dl.PushClipRect(min, max, false);
+        // not clipped to the padding, but never past the window (a scrolled picture must not draw above it)
+        dl.PushClipRect(new Vector2(min.X, MathF.Max(min.Y, win.Y + lift)), new Vector2(max.X, MathF.Min(max.Y, win.Y + ImGui.GetWindowHeight())), false);
         var r = S(Card.Radius);
         if (picture is not null)
         {
@@ -76,11 +86,11 @@ public static class Picture
         FadeBottom(dl, min, max, Frame, 0.35f);
         if (tag is { Length: > 0 })
         {
-            Tag(dl, min + new Vector2(pad.X, S(Space.Md + 2)), tag);
+            Tag(dl, min + new Vector2(padX, S(Space.Md + 2)), tag, maxWidth: w - padX * 2);
         }
         dl.PopClipRect();
         var y = S(height) - S(overlap);
-        ImGui.SetCursorScreenPos(new Vector2(win.X + pad.X, win.Y + y));
+        ImGui.SetCursorScreenPos(new Vector2(start.X, min.Y + y));
         ImGui.Dummy(new Vector2(1, 0));
     }
 
@@ -205,11 +215,16 @@ public static class Picture
         Gradient.Vertical(dl, new Vector2(min.X, top), max, Fade(WithAlpha(color, 0f)), Fade(color));
     }
 
-    // A small dark pill laid on a picture ("Trial", "Solution Nine · 8.7, 13.5"). Returns its width.
-    public static float Tag(ImDrawListPtr dl, Vector2 at, string text, bool alignRight = false, bool alignBottom = false)
+    // A small dark pill laid on a picture ("Trial", "Solution Nine · 8.7, 13.5"). Returns its width. `maxWidth` (scaled,
+    // 0 = none) ends a tag too long for its picture in "…", so it never runs past the picture's edge.
+    public static float Tag(ImDrawListPtr dl, Vector2 at, string text, bool alignRight = false, bool alignBottom = false, float maxWidth = 0f)
     {
         using (Fonts.PushSmallStrong())
         {
+            if (maxWidth > 0)
+            {
+                text = Ui.Fit(text, MathF.Max(0f, maxWidth - S(20)));
+            }
             var ts = ImGui.CalcTextSize(text);
             var size = new Vector2(ts.X + S(20), ts.Y + S(8));
             var p = new Vector2(alignRight ? at.X - size.X : at.X, alignBottom ? at.Y - size.Y : at.Y);
@@ -276,7 +291,7 @@ public static class PictureCard
         Picture.FadeBottom(dl, min, picMax, Window, 0.5f);
         if (tag is { Length: > 0 })
         {
-            Picture.Tag(dl, min + new Vector2(S(Space.Md), S(Space.Md)), tag);
+            Picture.Tag(dl, min + new Vector2(S(Space.Md), S(Space.Md)), tag, maxWidth: size.X - S(Space.Md) * 2);
         }
 
         var pad = S(Space.Md + 2);

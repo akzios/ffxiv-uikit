@@ -4,6 +4,19 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.28.0 (2026-12-06)
+
+Layout fixes from a sweep of the picture parts, and two optional parameters. Nothing existing changes signature.
+
+- `Picture.Header` scrolls with its card (it ignored the scroll, so a scrolling panel couldn't scroll), takes its
+  padding from the card itself, stops at a scrollbar, and rises with a card that lifts on hover.
+- `Picture.Tag(..., maxWidth)`: a tag too long for its picture ends in "…" (`Header` and `PictureCard` pass it).
+- `PageHead.Draw` with a picture keeps the picture inside the head instead of hanging over what follows.
+- `ListRow.Draw(..., lineFill)` puts the bar under the second line whenever the row has one, clear of a caption.
+- `Ui.RequirementChip` wraps against the space left (works in table cells and columns) and ends a chip too wide for the
+  line in "…", with the whole text on hover.
+- `Ui.Wrapped(..., wrapWidth)`: wraps that far from the cursor, for text in a column laid out by hand.
+
 ## v0.27.2 (2026-12-06)
 
 Fix: `Ui.BeginDropdown(..., icon:)` drew its picture at 20 px, too small for a game icon to read as one tile. It now

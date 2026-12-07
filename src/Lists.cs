@@ -279,7 +279,8 @@ public static class ListRow
         if (barH > 0)
         {
             // a progress bar under the text, across its width (a goal's progress), moving from its last value
-            var by = (hasSub ? subY + smallH : top + bodyH) + S(Space.Sm);
+            // under the second line whenever `top` left room for one (a figure's caption sits there even without a sub)
+            var by = (twoLines ? subY + smallH : top + bodyH) + S(Space.Sm);
             var bh = S(5);
             var right = p.X + w - pad;
             dl.AddRectFilled(new Vector2(x, by), new Vector2(right, by + bh), Fade(Track), bh * 0.5f);
