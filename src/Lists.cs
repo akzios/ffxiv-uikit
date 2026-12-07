@@ -130,7 +130,8 @@ public static class ListRow
     // hover card). Returns true when clicked.
     public static bool Draw(string id, bool selected, IconDrawer? icon, string title, string? sub, uint subColor,
         System.Collections.Generic.IReadOnlyList<RowFigure> figures, string? badge = null, Tone badgeTone = Tone.Neutral, float height = 0f,
-        bool badgeDashed = false)
+        bool badgeDashed = false, PictureDrawer? picture = null, float pictureWidth = 40f, float pictureHeight = 40f, bool pictureDashed = false,
+        bool pictureDim = false, float lineFill = -1f, uint lineFillColor = 0)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var h = height > 0 ? height : Height;
@@ -154,7 +155,26 @@ public static class ListRow
 
         var pad = S(Space.Md);
         var x = p.X + pad;
-        if (icon is not null)
+        if (picture is not null)
+        {
+            // a picture in place of the icon: a square thumb (40 px) or a wide banner (96 x 40), with rounded corners
+            var size = new Vector2(S(pictureWidth), S(pictureHeight));
+            var pmin = new Vector2(p.X + S(Space.Sm), p.Y + (h - size.Y) * 0.5f);
+            var pmax = pmin + size;
+            dl.PushClipRect(pmin, pmax, true);
+            picture(dl, pmin, pmax);
+            dl.PopClipRect();
+            if (pictureDim)
+            {
+                dl.AddRectFilled(pmin, pmax, Fade(WithAlpha(Window, 0.5f)), S(8));
+            }
+            if (pictureDashed)
+            {
+                Ui.DrawDashedRect(dl, pmin, pmax, WithAlpha(Fg, 0.4f), S(8));
+            }
+            x = pmax.X + S(Space.Md + 2);
+        }
+        else if (icon is not null)
         {
             var size = h < S(50) ? S(28) : S(32);
             icon(dl, new Vector2(x, p.Y + (h - size) * 0.5f), size);
@@ -168,7 +188,8 @@ public static class ListRow
         }
         var hasSub = sub is { Length: > 0 };
         var twoLines = hasSub || System.Linq.Enumerable.Any(figures, f => f.Caption is { Length: > 0 } || f.Fill >= 0);
-        var top = p.Y + (h - bodyH - (twoLines ? smallH + S(2) : 0)) * 0.5f;
+        var barH = lineFill >= 0 ? S(5) + S(Space.Sm) : 0f;
+        var top = p.Y + (h - bodyH - (twoLines ? smallH + S(2) : 0) - barH) * 0.5f;
         var subY = top + bodyH + S(2);
         var mid = p.Y + (h - bodyH) * 0.5f;
 
@@ -247,12 +268,25 @@ public static class ListRow
         }
 
         var textW = MathF.Max(0, rightEdge - x);
-        dl.AddText(new Vector2(x, hasSub ? top : mid), Fade(Fg), Ui.Fit(title, textW));
+        dl.AddText(new Vector2(x, hasSub || barH > 0 ? top : mid), Fade(Fg), Ui.Fit(title, textW));
         if (hasSub)
         {
             using (Fonts.PushSmall())
             {
                 dl.AddText(new Vector2(x, subY), Fade(subColor == 0 ? Muted : subColor), Ui.Fit(sub!, textW));
+            }
+        }
+        if (barH > 0)
+        {
+            // a progress bar under the text, across its width (a goal's progress), moving from its last value
+            var by = (hasSub ? subY + smallH : top + bodyH) + S(Space.Sm);
+            var bh = S(5);
+            var right = p.X + w - pad;
+            dl.AddRectFilled(new Vector2(x, by), new Vector2(right, by + bh), Fade(Track), bh * 0.5f);
+            var fill = Motion.Follow(id + "##line", Math.Clamp(lineFill, 0f, 1f), Motion.Fill);
+            if (fill > 0.001f)
+            {
+                Gradient.Fill(dl, new Vector2(x, by), new Vector2(x + MathF.Max(bh, (right - x) * fill), by + bh), lineFillColor == 0 ? Accent : lineFillColor, bh * 0.5f);
             }
         }
         return clicked;

@@ -65,6 +65,20 @@ public static class Ui
         Gap(Space.Lg);
     }
 
+    // A line centered in the available width, shortened with "…" to fit: a panel's title (`heading`, the heading
+    // font in Fg) or the muted small line under it.
+    public static void TextCentered(string text, bool heading = false, uint color = 0)
+    {
+        var avail = ImGui.GetContentRegionAvail().X;
+        using (heading ? Fonts.PushHeading() : Fonts.PushSmall())
+        {
+            var t = Fit(text, avail);
+            var w = ImGui.CalcTextSize(t).X;
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (avail - w) * 0.5f));
+            Text(t, color != 0 ? color : heading ? Fg : Muted);
+        }
+    }
+
     // A small uppercase muted label that starts a group inside a page, card or panel, with an optional faint note
     // right-aligned on the same line. Leaves a block gap above it unless it is the first thing in its window.
     public static void SectionLabel(string label, string? trailing = null)
@@ -1079,6 +1093,48 @@ public static class Ui
         ImGui.Dummy(size);
     }
 
+    // A requirement as a chip ("Level 100", "Item level 690", "Unlocked"): an outline pill with a green check when it is
+    // met, a dashed outline when it can't be checked, plain when it isn't met yet. Lays out inline: call
+    // ImGui.SameLine between chips. `tooltip` shows on hover.
+    public static void RequirementChip(string text, bool? met, string? tooltip = null)
+    {
+        using var font = Fonts.PushSmall();
+        var ts = ImGui.CalcTextSize(text);
+        var check = met == true ? S(16) : 0f;
+        var pad = new Vector2(S(10), S(5));
+        var size = new Vector2(ts.X + check, ts.Y) + pad * 2;
+        if (ImGui.GetCursorScreenPos().X + size.X > ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X && ImGui.GetCursorPosX() > ImGui.GetCursorStartPos().X + 1)
+        {
+            ImGui.NewLine();
+        }
+        var p = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        if (met is null)
+        {
+            DrawDashedRect(dl, p, p + size, WithAlpha(Fg, 0.35f), size.Y * 0.5f);
+        }
+        else
+        {
+            dl.AddRect(p, p + size, Fade(Stroke2), size.Y * 0.5f);
+        }
+        dl.AddText(p + pad, Fade(met is null ? Muted : Fg2), text);
+        if (met == true)
+        {
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                var glyph = FontAwesomeIcon.Check.ToIconString();
+                var scale = 0.7f;
+                var gs = ImGui.CalcTextSize(glyph) * scale;
+                dl.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, new Vector2(p.X + pad.X + ts.X + S(6), p.Y + (size.Y - gs.Y) * 0.5f), Fade(Safe), glyph);
+            }
+        }
+        ImGui.Dummy(size);
+        if (tooltip is { Length: > 0 })
+        {
+            Tooltip(tooltip);
+        }
+    }
+
     // ---------- navigation ----------
 
     // Width of the ThemePicker (for a right-aligned settings row).
@@ -1565,7 +1621,7 @@ public static class Ui
     // font, a small chevron, a Frame fill with a thin outline. `width` 0 sizes it to the preview. `minSize` and
     // `maxSize` (scaled) constrain the popup. Returns true when open: draw the contents, then call EndDropdown.
     public static bool BeginDropdown(string id, string preview, float width, Vector2? minSize = null, Vector2? maxSize = null,
-        bool strong = false, ImGuiComboFlags flags = ImGuiComboFlags.HeightLarge)
+        bool strong = false, ImGuiComboFlags flags = ImGuiComboFlags.HeightLarge, IconDrawer? icon = null)
     {
         var w = width > 0 ? width : DropdownWidth(preview);
         ImGui.SetNextItemWidth(w);
@@ -1582,9 +1638,21 @@ public static class Ui
         using (ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, S(8)))
         using (strong ? Fonts.PushStrong() : null)
         {
-            open = ImGui.BeginCombo(id, preview, flags | ImGuiComboFlags.NoArrowButton);
+            open = ImGui.BeginCombo(id, icon is null ? preview : "", flags | ImGuiComboFlags.NoArrowButton);
         }
         var h = ImGui.GetItemRectSize().Y;
+        if (icon is not null)
+        {
+            // a picture before the label (the kind's own game icon)
+            var dl = ImGui.GetWindowDrawList();
+            var size = S(20);
+            icon(dl, new Vector2(p.X + S(8), p.Y + (h - size) * 0.5f), size);
+            using (strong ? Fonts.PushStrong() : null)
+            {
+                dl.AddText(new Vector2(p.X + S(8) + size + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg),
+                    Fit(preview, w - size - S(48)));
+            }
+        }
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
         {
             var glyph = FontAwesomeIcon.ChevronDown.ToIconString();
@@ -1737,6 +1805,17 @@ public static class Ui
         return clicked;
     }
 
+    // The same menu row with a picture for its icon (a game icon: the kind's own menu icon), 22 px.
+    public static bool MenuRow(string id, IconDrawer icon, string label, string? count = null, bool current = false)
+    {
+        var w = MathF.Max(MathF.Max(S(200), ImGui.GetContentRegionAvail().X), MenuRowWidth(label, count) + S(4));
+        var h = S(32);
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        DrawMenuRow(p, w, h, S(Space.Md), FontAwesomeIcon.None, label, count, false, current, false, icon);
+        return clicked;
+    }
+
     // A toggle menu row, 28 px tall and full width: an icon (indented by 16 px with `indent`, Faint with `muted`), the
     // label and an accent check on the right while `value` is on. A click toggles `value` and returns true.
     public static bool MenuRow(string id, FontAwesomeIcon icon, string label, ref bool value, bool indent = false, bool muted = false)
@@ -1768,7 +1847,8 @@ public static class Ui
         return w;
     }
 
-    private static void DrawMenuRow(Vector2 p, float w, float h, float padX, FontAwesomeIcon icon, string label, string? count, bool on, bool current, bool muted)
+    private static void DrawMenuRow(Vector2 p, float w, float h, float padX, FontAwesomeIcon icon, string label, string? count, bool on, bool current, bool muted,
+        IconDrawer? art = null)
     {
         float countW = 0;
         if (count is { Length: > 0 })
@@ -1788,10 +1868,18 @@ public static class Ui
             dl.AddRectFilled(p, p + new Vector2(w, h), Fade(current ? AccentSoft : HoverFill), S(6));
         }
         var x = p.X + padX;
+        if (art is not null)
+        {
+            var size = S(22);
+            art(dl, new Vector2(x - S(2), p.Y + (h - size) * 0.5f), size);
+        }
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
         {
-            var glyph = icon.ToIconString();
-            dl.AddText(new Vector2(x, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(current ? AccentText : muted ? Faint : Muted), glyph);
+            if (art is null)
+            {
+                var glyph = icon.ToIconString();
+                dl.AddText(new Vector2(x, p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(current ? AccentText : muted ? Faint : Muted), glyph);
+            }
             if (on)
             {
                 var mark = FontAwesomeIcon.Check.ToIconString();

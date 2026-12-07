@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using static Noetic.Prism.Theme;
@@ -7,8 +8,59 @@ namespace Noetic.Prism;
 // Status markers. A Badge is a small tinted pill with text in the tone's color (Undercut, Lowest, Ready, HQ, Live);
 // a Dot is a small filled circle for a status beside text. Both take exactly one text line of the surrounding font,
 // so they sit in a table cell or a line of text like a word would (and DataTable.CenterLine centres them).
+// One pill of a centered row (Badge.Centered): its text, tone, whether it is dashed (unknown) and a hover tip.
+public readonly record struct BadgeSpec(string Text, Tone Tone = Tone.Neutral, bool Dashed = false, string? Tooltip = null);
+
 public static class Badge
 {
+    // A row of roomy pills centered in the available width (a panel's state under a centered title). Each pill's
+    // tooltip shows when it is hovered.
+    public static void Centered(System.Collections.Generic.IReadOnlyList<BadgeSpec> badges)
+    {
+        if (badges.Count == 0)
+        {
+            return;
+        }
+        var gap = S(Space.Xs + 2);
+        var widths = new float[badges.Count];
+        var total = 0f;
+        using (Fonts.PushSmallStrong())
+        {
+            for (var i = 0; i < badges.Count; i++)
+            {
+                widths[i] = ImGui.CalcTextSize(badges[i].Text).X + S(16);
+                total += widths[i] + (i > 0 ? gap : 0);
+            }
+        }
+        var avail = ImGui.GetContentRegionAvail().X;
+        var p = ImGui.GetCursorScreenPos();
+        var h = HeightAt(true);
+        var x = p.X + MathF.Max(0, (avail - total) * 0.5f);
+        var dl = ImGui.GetWindowDrawList();
+        for (var i = 0; i < badges.Count; i++)
+        {
+            var b = badges[i];
+            var at = new Vector2(x, p.Y);
+            if (b.Dashed)
+            {
+                DrawDashedAt(dl, at, b.Text, roomy: true);
+            }
+            else
+            {
+                DrawAt(dl, at, b.Text, b.Tone, roomy: true);
+            }
+            if (b.Tooltip is { Length: > 0 } && ImGui.IsMouseHoveringRect(at, at + new Vector2(widths[i], h)) && ImGui.IsWindowHovered())
+            {
+                using (Fonts.PushBody())
+                {
+                    ImGui.SetTooltip(b.Tooltip);
+                }
+            }
+            x += widths[i] + gap;
+        }
+        ImGui.Dummy(new Vector2(avail, h));
+    }
+
     // Width of a badge with this text.
     public static float Width(string text)
     {

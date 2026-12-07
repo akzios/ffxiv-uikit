@@ -143,6 +143,18 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
 - **Menus fit their rows.** `ContextMenu` and `Ui.MenuRow` grow to the longest row; give a long menu a `maxHeight` so it
   scrolls and opens on its current row; counts go in `count`, not in the label.
 
+## 7c. Pictures
+
+- **Show the thing, not a glyph for it.** When the game has a picture (a duty or quest banner, a mount's guide art, an
+  item's icon, a map), rows, panels and cards show it: `ListRow.Draw(..., picture:)`, `PictureRow`, `TileRow`,
+  `PictureCard`. A glyph (`ListRow.Glyph`) is for what has no picture.
+- **A selected thing leads with its picture.** A wide picture is a `Picture.Header` on top of the panel, fading into it,
+  with its kind as the tag; a square one floats in a `Picture.Showcase`. The name follows in the heading font.
+- **Faded means later, dashed means unknown.** A locked or not-yet picture is dimmed (`dim`, `pictureDim`); one the
+  tool can't check also gets a dashed edge (`pictureDashed`). Neither ever means "not done".
+- **A map is a crop with a pin**, drawn with `Picture.Region` and `Picture.Pin`; clicking it does what its button does.
+- **Requirements are chips**: `Ui.RequirementChip` with a check when met, dashed when it can't be checked.
+
 ## 8. Content layout
 
 1. **Grid.** Page head, one toolbar row, then the list (the rest of the width) and the panel (about 45% of the width, at most 500 px),

@@ -4,6 +4,29 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.27.0 (2026-12-06)
+
+Additive: pictures. Plugins that show game art (banners, guide art, icons, map crops) draw it with kit parts instead of
+by hand. Nothing existing changes look; new parameters are optional and trail.
+
+- `Picture`: `Picture.Draw` (cover or contain, trim, zoom, focus, tint, rounded corners), `Picture.Game(iconId, ...)`
+  and `Picture.Wrap` (a game icon through `Kit.Textures`), `Picture.Region` (a part of a texture, for map crops),
+  `Picture.Pin`, `Picture.Placeholder`, `Picture.FadeBottom`, `Picture.Tag`, `Picture.Dimmed`, and
+  `Picture.AsIcon` (a picture where an `IconDrawer` is asked for). `PictureDrawer` is the picture delegate.
+- `Picture.Header(id, height, picture, tag)`: a banner edge to edge at the top of a card, fading into it, with a tag.
+- `Picture.Showcase(id, artSize, art, glow, caption)`: a picture floating on a soft radial glow, with a caption.
+- `PictureCard.Draw(...)`: a card with a picture on top, a title, one line and a badge.
+- `Hero.Begin(id, size, art, glow, artSize)`: a page's hero card with its art on the right.
+- `PictureRow.Draw(id, selected, state, thumb, title, sub, right)`: a step row with a marker and a banner thumb.
+- `TileRow.Draw(id, picture, title, line, badge, ...)`: a small picture tile with a title, one line and a badge.
+- `ListRow.Draw(...)` takes `picture` (in place of the icon, any width), `pictureDashed`, `pictureDim`, and
+  `lineFill` / `lineFillColor` (a thin progress bar under the text).
+- `PageHead.Draw(picture, width, height, title, subtitle, figures)`: a wide picture before the title (a banner).
+- `Ui.MenuRow(id, IconDrawer, label, count, current)`, and `Ui.BeginDropdown(..., icon:)`: menus with pictures.
+- `Ui.TextCentered(text, heading, color)`, `Ui.RequirementChip(text, met, tooltip)` (a check when met, dashed when
+  unknown), and `Badge.Centered(BadgeSpec[])` (a centred row of badges with tooltips).
+- `DESIGN.md` §7c: pictures.
+
 ## v0.26.0 (2026-12-05)
 
 One look change: toasts stack in the window's bottom-left corner by default, not the bottom-right. Panels keep their

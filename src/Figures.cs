@@ -51,7 +51,13 @@ public static class PageHead
     // The same with a 44 px picture before the title (an item's icon when the page shows one item).
     public static void Draw(IconDrawer? icon, string title, string? subtitle, params Figure[] figures) => Draw(icon, title, subtitle, figures, default, null);
 
-    private static void Draw(IconDrawer? icon, string title, string? subtitle, Figure[] figures, Vector2 actionSize, Action? action)
+    // The same with a wide picture before the title (a duty's banner), `pictureWidth` x `pictureHeight` (unscaled),
+    // with rounded corners and a soft shadow.
+    public static void Draw(PictureDrawer picture, float pictureWidth, float pictureHeight, string title, string? subtitle, params Figure[] figures)
+        => Draw(null, title, subtitle, figures, default, null, picture, new Vector2(pictureWidth, pictureHeight));
+
+    private static void Draw(IconDrawer? icon, string title, string? subtitle, Figure[] figures, Vector2 actionSize, Action? action,
+        PictureDrawer? picture = null, Vector2 pictureSize = default)
     {
         var start = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
@@ -81,6 +87,15 @@ public static class PageHead
             var size = S(44);
             icon(dl, new Vector2(x, y + (titleH + subH - size) * 0.5f), size); // centred on the title and subtitle
             x += size + S(Space.Md);
+        }
+        else if (picture is not null)
+        {
+            var size = new Vector2(S(pictureSize.X), S(pictureSize.Y));
+            var pmin = new Vector2(x, y + (titleH + subH - size.Y) * 0.5f);
+            var appear = Motion.Appear("##pagehead-picture-" + title);
+            Gradient.Shadow(dl, pmin, pmin + size, S(14), Fade(Rgb(0x000000, 0.4f * appear)), S(16), new Vector2(0, S(8)));
+            picture(dl, pmin, pmin + size);
+            x += size.X + S(Space.Lg);
         }
         var textW = width - tilesW - S(Space.Lg) - (x - start.X);
         Vector2 actionAt;
