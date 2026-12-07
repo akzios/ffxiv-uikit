@@ -4,6 +4,11 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.31.1 (2026-12-06)
+
+- `BeginDropdown` with an `icon`: the picture is 20 px, 12 px in from the edge and 8 px before the label (it was up to
+  28 px at 6 px, so it crowded the edge); with `width` 0 the chip fits its contents (`DropdownWidth(preview, strong)`).
+
 ## v0.31.0 (2026-12-06)
 
 - `LinkRow.Draw`: a saved link as a row (tinted icon, name over its site in mono, an external-link mark, a × on

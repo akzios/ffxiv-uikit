@@ -1638,6 +1638,16 @@ public static class Ui
     // ---------- dropdowns and menus ----------
 
     // Width of a chip dropdown showing `preview` (text, padding and the chevron).
+    // Width of a dropdown with a picture (BeginDropdown's `icon`): 12 px, the 20 px picture, 8 px, the label, 8 px, the
+    // chevron, 12 px.
+    public static float DropdownWidth(string preview, bool strong)
+    {
+        using (strong ? Fonts.PushStrong() : Fonts.PushBody())
+        {
+            return S(12) + S(20) + S(8) + ImGui.CalcTextSize(preview).X + S(8) + S(10) + S(12);
+        }
+    }
+
     public static float DropdownWidth(string preview)
     {
         using (Fonts.PushBody())
@@ -1652,7 +1662,7 @@ public static class Ui
     public static bool BeginDropdown(string id, string preview, float width, Vector2? minSize = null, Vector2? maxSize = null,
         bool strong = false, ImGuiComboFlags flags = ImGuiComboFlags.HeightLarge, IconDrawer? icon = null)
     {
-        var w = width > 0 ? width : DropdownWidth(preview);
+        var w = width > 0 ? width : icon is not null ? DropdownWidth(preview, strong) : DropdownWidth(preview);
         ImGui.SetNextItemWidth(w);
         if (minSize is not null || maxSize is not null)
         {
@@ -1672,14 +1682,14 @@ public static class Ui
         var h = ImGui.GetItemRectSize().Y;
         if (icon is not null)
         {
-            // a picture before the label (the kind's own game icon), as tall as the control allows, centred on the label
+            // a 20 px picture before the label (the kind's own game icon), 12 px in, 8 px before the label
             var dl = ImGui.GetWindowDrawList();
-            var size = MathF.Floor(Math.Clamp(h - S(8), S(20), S(28)));
-            icon(dl, new Vector2(p.X + S(6), MathF.Floor(p.Y + (h - size) * 0.5f)), size);
+            var size = MathF.Floor(S(20));
+            icon(dl, new Vector2(p.X + S(12), MathF.Floor(p.Y + (h - size) * 0.5f)), size);
             using (strong ? Fonts.PushStrong() : null)
             {
-                dl.AddText(new Vector2(p.X + S(6) + size + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg),
-                    Fit(preview, w - size - S(46)));
+                dl.AddText(new Vector2(p.X + S(12) + size + S(8), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg),
+                    Fit(preview, w - S(12) - size - S(8) - S(8) - S(10) - S(12)));
             }
         }
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
