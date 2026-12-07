@@ -148,6 +148,9 @@ One label per action, everywhere. Buttons say what happens ("Sell 3 through Culi
 - **Show the thing, not a glyph for it.** When the game has a picture (a duty or quest banner, a mount's guide art, an
   item's icon, a map), rows, panels and cards show it: `ListRow.Draw(..., picture:)`, `PictureRow`, `TileRow`,
   `PictureCard`. A glyph (`ListRow.Glyph`) is for what has no picture.
+- **A group of kinds is a shelf.** A home over many kinds shows one `Shelf` per group, always in the same order: the
+  group's newest art on the left (`Picture.Placed` floating or laid down like a card, `Picture.Fan` for things that
+  are only icons), then every kind's full name on one line, its count, a note and a meter. Never shorten a kind's name.
 - **A selected thing leads with its picture.** A wide picture is a `Picture.Header` on top of the panel, fading into it,
   with its kind as the tag; a square one floats in a `Picture.Showcase`. The name follows in the heading font.
 - **Faded means later, dashed means unknown.** A locked or not-yet picture is dimmed (`dim`, `pictureDim`); one the

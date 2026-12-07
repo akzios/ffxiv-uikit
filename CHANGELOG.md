@@ -4,6 +4,21 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.37.0 (2026-12-07)
+
+- `Shelf`: a group's shelf: a picture column (the group's art on a glow in its tint, fading into the card), the group's
+  name, a caption and a figure on one line, then its cells side by side in equal columns: a one-line name, a Mono count
+  with a note ("+4") and a percentage over a meter, or a dashed note for what can't be read yet. Cells lift on hover;
+  the shelf rises in. `ShelfCell` describes a cell; `Shelf.MinHeight` the least height it needs.
+- `Picture.Placed`: a game texture fitted into a box at a size, turned a few degrees (a card laid down), bobbing gently,
+  with a floor shadow (`cutout` art) or a card's shadow.
+- `Picture.Fan`: up to three icons fanned out like cards in a hand, the newest raised in the middle.
+- `Picture.OnGlow`: a small square picture for a row: an icon on a glow in its tint, with a solid or dashed edge.
+- `PictureRow.Pill`: a row with a square picture, the title with a state pill at the end of its line, and a muted line
+  under it that wraps to two lines.
+- `PictureRow.Draw` takes `rightMono` (a time on the right in Mono). `Figure` takes a `Tooltip`, shown on hover in
+  `PageHead`.
+
 ## v0.36.0 (2026-12-07)
 
 - `PictureCard.Meter`: a card for something worked toward: the picture fading into the card with a tag and an

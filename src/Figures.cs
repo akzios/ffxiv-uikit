@@ -11,8 +11,9 @@ namespace Noetic.Prism;
 // sitting on the same baseline, shortened with an ellipsis when it does not fit.
 // `Icon` draws a small picture before the label (what the figure is about); `Fill` 0..1 a short bar beside the value
 // (-1: none), for a share ("61%" collected) or how far into a period.
+// `Tooltip` explains the figure on hover (PageHead).
 public readonly record struct Figure(string Label, string Value, string? Caption = null, uint ValueColor = 0, uint CaptionColor = 0, bool Gil = false,
-    bool Text = false, IconDrawer? Icon = null, float Fill = -1f);
+    bool Text = false, IconDrawer? Icon = null, float Fill = -1f, string? Tooltip = null);
 
 // The page header of the redesign: title and one muted line on the left, up to four figure tiles on the right.
 public static class PageHead
@@ -158,6 +159,10 @@ public static class PageHead
         foreach (var f in figures)
         {
             Tile(dl, new Vector2(tx, start.Y), new Vector2(tileW, h), f);
+            if (f.Tooltip is { Length: > 0 } tip && ImGui.IsMouseHoveringRect(new Vector2(tx, start.Y), new Vector2(tx + tileW, start.Y + h)) && ImGui.IsWindowHovered())
+            {
+                Ui.Tooltip(tip);
+            }
             tx += tileW + gap;
         }
         ImGui.Dummy(new Vector2(width, h));

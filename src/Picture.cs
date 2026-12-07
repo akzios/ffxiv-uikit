@@ -61,6 +61,101 @@ public static class Picture
             icon(dl, at - half, at + half);
         };
 
+    // A game texture placed in its box at `width` x `height` (unscaled, fitted whole), its middle at `x` and `y` (0..1),
+    // turned `degrees` (a card laid down at a slant), bobbing gently. `cutout` for art with no ground of its own (an
+    // accessory, a mount): a soft shadow on the floor under it; else a card's shadow under its edges. Still when motion
+    // is off. Draws nothing while it loads.
+    public static PictureDrawer Placed(uint iconId, float width, float height, float degrees = 0f, bool cutout = false, float rounding = 0f,
+        float x = 0.5f, float y = 0.5f, bool bob = true) => (dl, min, max) =>
+    {
+        var wrap = Wrap(iconId);
+        if (wrap is null || wrap.Width == 0 || wrap.Height == 0)
+        {
+            return;
+        }
+        var box = new Vector2(S(width), S(height));
+        var s = MathF.Min(box.X / wrap.Width, box.Y / wrap.Height);
+        var size = new Vector2(wrap.Width, wrap.Height) * s;
+        var dy = bob && Motion.Enabled ? (MathF.Cos((float)(ImGui.GetTime() * MathF.Tau / 6.0)) - 1f) * S(2) : 0f;
+        var c = new Vector2(min.X + (max.X - min.X) * x, min.Y + (max.Y - min.Y) * y + dy);
+        var half = size * 0.5f;
+        if (cutout)
+        {
+            var foot = c + new Vector2(0, half.Y * 0.75f - dy);
+            Gradient.Shadow(dl, foot - new Vector2(half.X * 0.6f, S(4)), foot + new Vector2(half.X * 0.6f, S(4)), S(8), Fade(Rgb(0x000000, 0.45f)), S(14));
+        }
+        else
+        {
+            Gradient.Shadow(dl, c - half * 0.92f, c + half * 0.92f, S(rounding), Fade(Rgb(0x000000, 0.55f)), S(14), new Vector2(0, S(8)));
+        }
+        Turned(dl, wrap, c, size, degrees, S(rounding));
+    };
+
+    // Up to three game icons fanned out like cards in a hand, each `size` px (unscaled): the first, the newest, raised in
+    // the middle and in front, the others turned out to either side. For things that are only icons (achievements).
+    public static PictureDrawer Fan(System.Collections.Generic.IReadOnlyList<uint> iconIds, float size = 50f, float spread = 12f, float rounding = 9f)
+        => (dl, min, max) =>
+    {
+        var n = Math.Min(3, iconIds.Count);
+        if (n == 0)
+        {
+            return;
+        }
+        var c = (min + max) * 0.5f;
+        var side = S(size);
+        var step = side - S(18);
+        // back to front: the sides, then the middle
+        int[] order = n switch { 1 => [0], 2 => [1, 0], _ => [1, 2, 0] };
+        foreach (var i in order)
+        {
+            var slot = n == 1 ? 0 : n == 2 ? (i == 0 ? -0.5f : 0.5f) : i == 0 ? 0f : i == 1 ? -1f : 1f;
+            var at = c + new Vector2(slot * step, i == 0 ? -S(6) : S(4));
+            var half = new Vector2(side * 0.5f);
+            Gradient.Shadow(dl, at - half * 0.9f, at + half * 0.9f, S(rounding), Fade(Rgb(0x000000, 0.6f)), S(12), new Vector2(0, S(6)));
+            if (Wrap(iconIds[i]) is { } wrap)
+            {
+                Turned(dl, wrap, at, new Vector2(side), slot * spread, S(rounding));
+            }
+        }
+    };
+
+    // A small square picture for a list row: `icon` (`iconSize` px, unscaled) on a soft glow in `glow` over the Nav
+    // ground, with a thin edge; `dashed` edge for something known only within a window of time.
+    public static PictureDrawer OnGlow(PictureDrawer icon, uint glow, float iconSize = 34f, bool dashed = false, float rounding = 10f) => (dl, min, max) =>
+    {
+        var r = S(rounding);
+        var c = (min + max) * 0.5f;
+        dl.AddRectFilled(min, max, Fade(Nav), r);
+        Gradient.Radial(dl, c + new Vector2(0, (max.Y - min.Y) * 0.05f), (max - min) * 0.7f,
+            [new Gradient.Stop(0f, Fade(WithAlpha(glow, 0.3f))), new Gradient.Stop(1f, Fade(WithAlpha(glow, 0f)))]);
+        if (dashed)
+        {
+            Ui.DrawDashedRect(dl, min, max, Stroke2, r);
+        }
+        else
+        {
+            dl.AddRect(min, max, Fade(Stroke2), r);
+        }
+        var half = new Vector2(S(iconSize) * 0.5f);
+        icon(dl, c - half, c + half);
+    };
+
+    // A texture drawn `size` around `center`, turned `degrees`; rounded corners only when it isn't turned.
+    private static void Turned(ImDrawListPtr dl, IDalamudTextureWrap wrap, Vector2 center, Vector2 size, float degrees, float rounding)
+    {
+        var half = size * 0.5f;
+        if (MathF.Abs(degrees) < 0.01f)
+        {
+            dl.AddImageRounded(wrap.Handle, center - half, center + half, Vector2.Zero, Vector2.One, Fade(0xFFFFFFFF), rounding);
+            return;
+        }
+        var a = degrees * MathF.PI / 180f;
+        var (sin, cos) = MathF.SinCos(a);
+        Vector2 Rot(float x, float y) => center + new Vector2(x * cos - y * sin, x * sin + y * cos);
+        dl.AddImageQuad(wrap.Handle, Rot(-half.X, -half.Y), Rot(half.X, -half.Y), Rot(half.X, half.Y), Rot(-half.X, half.Y),
+            new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), Fade(0xFFFFFFFF));
+    }
+
     // The tint for a dimmed picture: about 40 % strong and a little darker.
     public static readonly uint Dimmed = Rgb(0xb8bcc2, 0.42f);
 
@@ -527,9 +622,9 @@ public static class PictureRow
 
     // `thumbSize` (unscaled) changes the picture's box from 96 x 31; `height` (unscaled) the row's from 52. `rightColor`
     // colours the right-hand text ("you tick"), `rightTooltip` explains it on hover. `divider` draws a hairline on top
-    // (a stepper's rows).
+    // (a stepper's rows). `rightMono` sets the right-hand text in Mono (a time).
     public static bool Draw(string id, bool selected, StepState? state, PictureDrawer? thumb, string title, string? sub = null, string? right = null,
-        Vector2? thumbSize = null, uint rightColor = 0, string? rightTooltip = null, float height = 0f, bool divider = false)
+        Vector2? thumbSize = null, uint rightColor = 0, string? rightTooltip = null, float height = 0f, bool divider = false, bool rightMono = false)
     {
         var w = ImGui.GetContentRegionAvail().X;
         var h = height > 0 ? S(height) : Height;
@@ -578,7 +673,7 @@ public static class PictureRow
         var rightEdge = p.X + w - S(Space.Md);
         if (right is { Length: > 0 })
         {
-            using (Fonts.PushSmall())
+            using (rightMono ? Fonts.PushMono() : Fonts.PushSmall())
             {
                 var rs = ImGui.CalcTextSize(right);
                 var rp = new Vector2(rightEdge - rs.X, cy - ImGui.GetTextLineHeight() * 0.5f);
@@ -604,6 +699,79 @@ public static class PictureRow
             using (Fonts.PushSmall())
             {
                 dl.AddText(new Vector2(x, top + bodyH + S(2)), Fade(Muted), Ui.Fit(sub!, textW));
+            }
+        }
+        return clicked;
+    }
+
+    // A row for something wanted: a square picture (`thumbSize`, unscaled), the title with a state pill at the end of its
+    // line, and a muted line under it that wraps to two lines (where it comes from). Its height follows the text; the
+    // hover moves it a little to the right. Returns true when clicked.
+    public static bool Pill(string id, PictureDrawer? thumb, string title, string? pill, Tone tone, string? sub = null, float thumbSize = 44f)
+    {
+        var w = ImGui.GetContentRegionAvail().X;
+        var pad = new Vector2(S(8), S(7));
+        var ts = S(thumbSize);
+        var x0 = pad.X + (thumb is null ? 0 : ts + S(12));
+        var textW = MathF.Max(0, w - x0 - pad.X);
+        float bodyH = ImGui.GetTextLineHeight(), smallH;
+        System.Collections.Generic.List<string> lines = [];
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+            if (sub is { Length: > 0 })
+            {
+                lines = Ui.WrapLines(sub, textW);
+                if (lines.Count > 2)
+                {
+                    lines = [lines[0], Ui.Fit(string.Join(" ", lines.GetRange(1, lines.Count - 1)), textW)];
+                }
+            }
+        }
+        var pillH = pill is { Length: > 0 } ? Badge.HeightAt(true) : 0f;
+        var lineH = MathF.Max(bodyH, pillH);
+        var textH = lineH + (lines.Count > 0 ? S(3) + lines.Count * smallH : 0);
+        var h = MathF.Max(ts, textH) + pad.Y * 2;
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var t = Motion.Follow(id + "##hover", hovered ? 1f : 0f);
+        if (t > 0.01f)
+        {
+            dl.AddRectFilled(p, p + new Vector2(w, h), Fade(Rgb(0xffffff, 0.035f * t)), S(10));
+        }
+        var o = p + new Vector2(S(2) * t, 0);
+        if (thumb is not null)
+        {
+            var t0 = o + new Vector2(pad.X, (h - ts) * 0.5f);
+            dl.PushClipRect(t0, t0 + new Vector2(ts), true);
+            thumb(dl, t0, t0 + new Vector2(ts));
+            dl.PopClipRect();
+        }
+        var x = o.X + x0;
+        var top = o.Y + (h - textH) * 0.5f;
+        var right = o.X + w - pad.X;
+        if (pill is { Length: > 0 })
+        {
+            float bw;
+            using (Fonts.PushSmallStrong())
+            {
+                bw = ImGui.CalcTextSize(pill).X + S(16);
+            }
+            Badge.DrawAt(dl, new Vector2(right - bw, top + (lineH - pillH) * 0.5f), pill, tone, roomy: true);
+            right -= bw + S(8);
+        }
+        dl.AddText(new Vector2(x, top + (lineH - bodyH) * 0.5f), Fade(Fg), Ui.Fit(title, MathF.Max(0, right - x)));
+        using (Fonts.PushSmall())
+        {
+            for (var i = 0; i < lines.Count; i++)
+            {
+                dl.AddText(new Vector2(x, top + lineH + S(3) + i * smallH), Fade(Muted), lines[i]);
             }
         }
         return clicked;
