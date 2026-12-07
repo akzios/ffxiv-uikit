@@ -4,6 +4,12 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.27.1 (2026-12-06)
+
+Fix: `Ui.Button(label, icon, ...)` showed a label's `##id` part and ran past a fixed `width`. It now hides the `##`
+part, ends a label too long for the button in "…" with the whole label on hover, and `ButtonWidth(label, icon)`
+measures the visible part only.
+
 ## v0.27.0 (2026-12-06)
 
 Additive: pictures. Plugins that show game art (banners, guide art, icons, map crops) draw it with kit parts instead of

@@ -801,7 +801,8 @@ public static class Ui
     }
 
     // A Button with an icon before its label ("Settings" with a cog), the pair centred. The label is also its ID, so
-    // two on one window need different labels.
+    // two on one window need different labels (or a "##suffix", which isn't shown). A label too long for `width` ends
+    // in "…", with the whole label on hover.
     public static bool Button(string label, FontAwesomeIcon icon, bool primary = false, float width = 0f)
     {
         var w = width > 0 ? width : ButtonWidth(label, icon);
@@ -816,13 +817,23 @@ public static class Ui
         {
             iconW = ImGui.CalcTextSize(glyph).X;
         }
-        using var font = Fonts.PushStrong();
-        var x = min.X + (w - iconW - S(Space.Sm) - ImGui.CalcTextSize(label).X) * 0.5f;
-        using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+        var hovered = ImGui.IsItemHovered();
+        var visible = Visible(label);
+        string shown;
+        using (Fonts.PushStrong())
         {
-            dl.AddText(new Vector2(x, min.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), ink, glyph);
+            shown = Fit(visible, MathF.Max(0f, w - 2 * S(14) - iconW - S(Space.Sm)));
+            var x = min.X + (w - iconW - S(Space.Sm) - ImGui.CalcTextSize(shown).X) * 0.5f;
+            using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
+            {
+                dl.AddText(new Vector2(x, min.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), ink, glyph);
+            }
+            dl.AddText(new Vector2(x + iconW + S(Space.Sm), min.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), ink, shown);
         }
-        dl.AddText(new Vector2(x + iconW + S(Space.Sm), min.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), ink, label);
+        if (hovered && shown != visible)
+        {
+            Tooltip(visible);
+        }
         return clicked;
     }
 
@@ -834,8 +845,11 @@ public static class Ui
         {
             iconW = ImGui.CalcTextSize(icon.ToIconString()).X;
         }
-        return ButtonWidth(label) + iconW + S(Space.Sm);
+        return ButtonWidth(Visible(label)) + iconW + S(Space.Sm);
     }
+
+    // A label without its "##id" part, as ImGui shows it.
+    private static string Visible(string label) => label.IndexOf("##", StringComparison.Ordinal) is var i and >= 0 ? label[..i] : label;
 
     // A popup's or callout's closing row, right-aligned in the available width: the cancel as a TextButton, then the
     // confirm (accent, or the danger color when it destroys something; its label says what happens). While `enabled`
