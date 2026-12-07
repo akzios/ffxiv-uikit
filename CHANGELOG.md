@@ -4,6 +4,11 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.27.2 (2026-12-06)
+
+Fix: `Ui.BeginDropdown(..., icon:)` drew its picture at 20 px, too small for a game icon to read as one tile. It now
+fills the control's height (20 to 28 px), centred on the label.
+
 ## v0.27.1 (2026-12-06)
 
 Fix: `Ui.Button(label, icon, ...)` showed a label's `##id` part and ran past a fixed `width`. It now hides the `##`

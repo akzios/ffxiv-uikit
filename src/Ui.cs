@@ -1657,14 +1657,14 @@ public static class Ui
         var h = ImGui.GetItemRectSize().Y;
         if (icon is not null)
         {
-            // a picture before the label (the kind's own game icon)
+            // a picture before the label (the kind's own game icon), as tall as the control allows, centred on the label
             var dl = ImGui.GetWindowDrawList();
-            var size = S(20);
-            icon(dl, new Vector2(p.X + S(8), p.Y + (h - size) * 0.5f), size);
+            var size = MathF.Floor(Math.Clamp(h - S(8), S(20), S(28)));
+            icon(dl, new Vector2(p.X + S(6), MathF.Floor(p.Y + (h - size) * 0.5f)), size);
             using (strong ? Fonts.PushStrong() : null)
             {
-                dl.AddText(new Vector2(p.X + S(8) + size + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg),
-                    Fit(preview, w - size - S(48)));
+                dl.AddText(new Vector2(p.X + S(6) + size + S(Space.Sm), p.Y + (h - ImGui.GetTextLineHeight()) * 0.5f), Fade(Fg),
+                    Fit(preview, w - size - S(46)));
             }
         }
         using (Kit.PluginInterface.UiBuilder.IconFontFixedWidthHandle.Push())
