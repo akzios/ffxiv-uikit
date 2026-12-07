@@ -1564,6 +1564,39 @@ public static class Ui
         Corner(new Vector2(min.X + r, max.Y - r), MathF.PI * 0.5f);
     }
 
+    // A dotted rounded box outline (a date from elsewhere, e.g. the Lodestone): round dots along the straight edges and
+    // around the corners.
+    public static void DrawDottedRect(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color, float rounding)
+    {
+        color = Fade(color);
+        var step = S(5);
+        var dot = MathF.Max(1f, S(1.1f));
+        var r = MathF.Min(rounding, MathF.Min(max.X - min.X, max.Y - min.Y) * 0.5f);
+        for (var x = min.X + r; x <= max.X - r; x += step)
+        {
+            dl.AddCircleFilled(new Vector2(x, min.Y), dot, color, 6);
+            dl.AddCircleFilled(new Vector2(x, max.Y), dot, color, 6);
+        }
+        for (var y = min.Y + r + step; y <= max.Y - r - step * 0.5f; y += step)
+        {
+            dl.AddCircleFilled(new Vector2(min.X, y), dot, color, 6);
+            dl.AddCircleFilled(new Vector2(max.X, y), dot, color, 6);
+        }
+        var n = Math.Max(2, (int)(MathF.PI * 0.5f * r / step));
+        void Corner(Vector2 c, float a0)
+        {
+            for (var i = 1; i < n; i++)
+            {
+                var a = a0 + MathF.PI * 0.5f * i / n;
+                dl.AddCircleFilled(c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r, dot, color, 6);
+            }
+        }
+        Corner(new Vector2(min.X + r, min.Y + r), MathF.PI);
+        Corner(new Vector2(max.X - r, min.Y + r), MathF.PI * 1.5f);
+        Corner(new Vector2(max.X - r, max.Y - r), 0f);
+        Corner(new Vector2(min.X + r, max.Y - r), MathF.PI * 0.5f);
+    }
+
     public static void DrawDashedPill(ImDrawListPtr dl, Vector2 min, Vector2 max, uint color)
     {
         color = Fade(color);

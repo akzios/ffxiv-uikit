@@ -88,6 +88,25 @@ public static class Badge
         ImGui.Dummy(new Vector2(w, lineH));
     }
 
+    // Draw in an app's own tint (`color`, fill at 16 %): a kind of thing or a source ("From the Lodestone"), not a state.
+    public static void Draw(string text, uint color)
+    {
+        var lineH = ImGui.GetTextLineHeight();
+        var p = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        float w;
+        using (Fonts.PushSmallStrong())
+        {
+            var ts = ImGui.CalcTextSize(text);
+            var h = ts.Y + S(Space.Xs);
+            w = ts.X + 2 * S(Space.Sm);
+            var top = p.Y + (lineH - h) * 0.5f;
+            dl.AddRectFilled(new Vector2(p.X, top), new Vector2(p.X + w, top + h), Fade(WithAlpha(color, 0.16f)), h * 0.5f);
+            dl.AddText(new Vector2(p.X + S(Space.Sm), top + (h - ts.Y) * 0.5f), Fade(color), text);
+        }
+        ImGui.Dummy(new Vector2(w, lineH));
+    }
+
     // A dashed badge: something unknown ("Not read yet", "Can't check"), never shown as a state like "not done".
     public static void Dashed(string text)
     {

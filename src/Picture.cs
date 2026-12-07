@@ -38,6 +38,29 @@ public static class Picture
         Draw(dl, Wrap(iconId), min, max, rounding, Fit.Cover, trim, 1.02f + 0.05f * t, new Vector2(f.X + 0.04f * t, f.Y));
     };
 
+    // Something with no wide picture of its own, filling a wide box the way a banner would: its icon (`icon`, drawn
+    // `iconSize` px square, unscaled) floating gently on a soft glow in `glow` over the Nav ground, a shadow under it.
+    // `x` and `y` place it (0..1 across and down the box). `dim` softens the glow and shadow (known only within a window
+    // of time; pass the icon dimmed too). `rounding` (scaled) rounds the ground. Still when motion is off.
+    public static PictureDrawer Floating(PictureDrawer icon, uint glow, float iconSize = 56f, float x = 0.5f, float y = 0.55f, bool dim = false,
+        float rounding = 0f) =>
+        (dl, min, max) =>
+        {
+            var w = max.X - min.X;
+            var h = max.Y - min.Y;
+            dl.AddRectFilled(min, max, Fade(Nav), rounding);
+            var c = new Vector2(min.X + w * x, min.Y + h * y);
+            var a = dim ? 0.5f : 1f;
+            Gradient.Radial(dl, c, new Vector2(MathF.Max(w * 0.55f, h), h),
+                [new Gradient.Stop(0f, Fade(WithAlpha(glow, 0.32f * a))), new Gradient.Stop(0.72f, Fade(WithAlpha(glow, 0f))), new Gradient.Stop(1f, Fade(WithAlpha(glow, 0f)))]);
+            var bob = Motion.Enabled ? (MathF.Cos((float)(ImGui.GetTime() * MathF.Tau / 6.0)) - 1f) * S(2.5f) : 0f;
+            var half = new Vector2(S(iconSize) * 0.5f);
+            var at = c + new Vector2(0, bob);
+            Gradient.Shadow(dl, c - half * 0.7f + new Vector2(0, half.Y * 0.6f), c + half * 0.7f + new Vector2(0, half.Y * 0.6f), half.X,
+                Fade(Rgb(0x000000, 0.4f * a)), S(16));
+            icon(dl, at - half, at + half);
+        };
+
     // The tint for a dimmed picture: about 40 % strong and a little darker.
     public static readonly uint Dimmed = Rgb(0xb8bcc2, 0.42f);
 
@@ -347,6 +370,105 @@ public static class PictureCard
         }
         return clicked;
     }
+
+    // A card for something worked toward (a goal): the picture on top (`pictureHeight` px, unscaled) fading into the
+    // card, a tag on it at the left and a state pill at the right (only when there is a state to say: "ready"); at the
+    // foot the title, one muted line, and a meter (`fill` 0..1, in `fillColor` or the accent) with its figure ("2/4").
+    // Lifts on hover; selected draws the accent edge. Rises in. Returns true when clicked.
+    public static bool Meter(string id, Vector2 size, float pictureHeight, PictureDrawer? picture, string? tag, string? pill, Tone pillTone,
+        string title, string? line, float fill, string? figure, bool selected = false, uint fillColor = 0)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton(id, size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        }
+        var dl = ImGui.GetWindowDrawList();
+        var t = Motion.Follow(id + "##lift", hovered ? 1f : 0f);
+        var appear = Motion.Appear(id + "##in");
+        var min = p - new Vector2(0, S(3) * t - (1f - appear) * S(Motion.EnterOffset));
+        var max = min + size;
+        var r = S(Card.Radius + 6);
+        if (t > 0.01f)
+        {
+            Gradient.Shadow(dl, min, max, r, Fade(Rgb(0x000000, 0.45f * t)), S(18), new Vector2(0, S(10) * t));
+        }
+        dl.AddRectFilled(min, max, Fade(Frame), r);
+
+        var picMax = new Vector2(max.X, min.Y + S(pictureHeight));
+        dl.AddRectFilled(min, picMax, Fade(Nav), r, ImDrawFlags.RoundCornersTop);
+        if (picture is not null)
+        {
+            dl.PushClipRect(min, picMax, true);
+            picture(dl, min, picMax);
+            dl.PopClipRect();
+        }
+        else
+        {
+            Picture.Placeholder(dl, min, picMax, r, ImDrawFlags.RoundCornersTop);
+        }
+        Picture.FadeBottom(dl, min, picMax, Frame, 0.35f);
+        var pillW = 0f;
+        if (pill is { Length: > 0 })
+        {
+            using (Fonts.PushSmallStrong())
+            {
+                pillW = ImGui.CalcTextSize(pill).X + S(16);
+            }
+            Badge.DrawAt(dl, new Vector2(max.X - S(Space.Md) - pillW, min.Y + S(Space.Sm + 2)), pill, pillTone, roomy: true);
+        }
+        if (tag is { Length: > 0 })
+        {
+            Picture.Tag(dl, min + new Vector2(S(Space.Md + 2), S(Space.Md)), tag, maxWidth: size.X - S(Space.Md + 2) * 2 - (pillW > 0 ? pillW + S(Space.Sm) : 0));
+        }
+
+        // the body sits on the card's foot: title, line, meter
+        var pad = S(Space.Lg + 2);
+        var textW = size.X - pad * 2;
+        float strongH, smallH, monoH;
+        using (Fonts.PushStrong())
+        {
+            strongH = ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushSmall())
+        {
+            smallH = ImGui.GetTextLineHeight();
+        }
+        using (Fonts.PushMono())
+        {
+            monoH = ImGui.GetTextLineHeight();
+        }
+        var gap = S(7);
+        var hasLine = line is { Length: > 0 };
+        var y = max.Y - S(Space.Md + 2) - monoH - gap - (hasLine ? smallH + gap : 0) - strongH;
+        using (Fonts.PushStrong())
+        {
+            dl.AddText(new Vector2(min.X + pad, y), Fade(Fg), Ui.Fit(title, textW));
+        }
+        y += strongH + gap;
+        if (hasLine)
+        {
+            using (Fonts.PushSmall())
+            {
+                dl.AddText(new Vector2(min.X + pad, y), Fade(Muted), Ui.Fit(line!, textW));
+            }
+            y += smallH + gap;
+        }
+        Charts.DrawMeterValue(dl, new Vector2(min.X + pad, y), textW, fill, fillColor == 0 ? Accent : fillColor, figure ?? "", Fg);
+
+        if (selected)
+        {
+            dl.AddRect(min, max, Fade(Accent), r, ImDrawFlags.None, S(1.5f));
+            dl.AddRect(min - new Vector2(S(3)), max + new Vector2(S(3)), Fade(WithAlpha(Accent, 0.18f)), r + S(3), ImDrawFlags.None, S(3));
+        }
+        else
+        {
+            dl.AddRect(min, max, Fade(t > 0.01f ? WithAlpha(AccentText, 0.24f * t) : CardBorder), r);
+        }
+        return clicked;
+    }
 }
 
 // A page's hero: a wide panel with the item's art on the left (contained, floating gently, on a soft glow in `glow`)
@@ -403,10 +525,14 @@ public static class PictureRow
 {
     public static float Height => S(52);
 
-    public static bool Draw(string id, bool selected, StepState? state, PictureDrawer? thumb, string title, string? sub = null, string? right = null)
+    // `thumbSize` (unscaled) changes the picture's box from 96 x 31; `height` (unscaled) the row's from 52. `rightColor`
+    // colours the right-hand text ("you tick"), `rightTooltip` explains it on hover. `divider` draws a hairline on top
+    // (a stepper's rows).
+    public static bool Draw(string id, bool selected, StepState? state, PictureDrawer? thumb, string title, string? sub = null, string? right = null,
+        Vector2? thumbSize = null, uint rightColor = 0, string? rightTooltip = null, float height = 0f, bool divider = false)
     {
         var w = ImGui.GetContentRegionAvail().X;
-        var h = Height;
+        var h = height > 0 ? S(height) : Height;
         var p = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton(id, new Vector2(w, h));
         var hovered = ImGui.IsItemHovered();
@@ -424,6 +550,10 @@ public static class PictureRow
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         }
+        if (divider)
+        {
+            dl.AddLine(p, p + new Vector2(w, 0), Fade(Rgb(0xffffff, 0.05f)));
+        }
         var x = p.X + S(Space.Sm + 2);
         var cy = p.Y + h * 0.5f;
         if (state is { } s)
@@ -431,8 +561,8 @@ public static class PictureRow
             Marker(dl, new Vector2(x + S(11), cy), s);
             x += S(22) + S(Space.Md);
         }
-        var tw = S(96);
-        var th = S(31);
+        var tw = S(thumbSize?.X ?? 96);
+        var th = S(thumbSize?.Y ?? 31);
         if (thumb is not null)
         {
             var t0 = new Vector2(x, cy - th * 0.5f);
@@ -450,9 +580,14 @@ public static class PictureRow
         {
             using (Fonts.PushSmall())
             {
-                var rw = ImGui.CalcTextSize(right).X;
-                dl.AddText(new Vector2(rightEdge - rw, cy - ImGui.GetTextLineHeight() * 0.5f), Fade(Muted), right);
-                rightEdge -= rw + S(Space.Md);
+                var rs = ImGui.CalcTextSize(right);
+                var rp = new Vector2(rightEdge - rs.X, cy - ImGui.GetTextLineHeight() * 0.5f);
+                dl.AddText(rp, Fade(rightColor == 0 ? Muted : rightColor), right);
+                if (hovered && rightTooltip is { Length: > 0 } && ImGui.IsMouseHoveringRect(rp - new Vector2(S(4)), rp + rs + new Vector2(S(4))))
+                {
+                    Ui.Tooltip(rightTooltip);
+                }
+                rightEdge -= rs.X + S(Space.Md);
             }
         }
         var textW = MathF.Max(0, rightEdge - x);

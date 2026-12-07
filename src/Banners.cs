@@ -142,8 +142,9 @@ public static class FilmTile
         return S(pictureHeight) + S(Space.Sm) + body + S(2) + small;
     }
 
+    // `edge` tints the picture's border (a milestone); `monoLine` sets the line in Mono (a time).
     public static bool Draw(string id, float width, float pictureHeight, PictureDrawer? picture, string title, string? line, bool dashed = false,
-        string? tooltip = null)
+        string? tooltip = null, uint edge = 0, bool monoLine = false)
     {
         var p = ImGui.GetCursorScreenPos();
         var h = Height(pictureHeight);
@@ -183,7 +184,7 @@ public static class FilmTile
         }
         else
         {
-            dl.AddRect(min, max, Fade(t > 0.01f ? WithAlpha(AccentText, 0.25f * t) : CardBorder), r);
+            dl.AddRect(min, max, Fade(edge != 0 ? WithAlpha(edge, 0.35f + 0.2f * t) : t > 0.01f ? WithAlpha(AccentText, 0.25f * t) : CardBorder), r);
         }
 
         var y = p.Y + S(pictureHeight) + S(Space.Sm);
@@ -194,11 +195,114 @@ public static class FilmTile
         }
         if (line is { Length: > 0 })
         {
-            using (Fonts.PushSmall())
+            using (monoLine ? Fonts.PushMono() : Fonts.PushSmall())
             {
                 dl.AddText(new Vector2(p.X, y), Fade(Muted), Ui.Fit(line, width));
             }
         }
         return clicked;
+    }
+}
+
+// A pill on a picture head: a state in a Tone, a kind in an app's own tint (`Color`, which wins when set), or dashed
+// (known only within a window of time).
+public readonly record struct HeadPill(string Text, Tone Tone = Tone.Neutral, uint Color = 0, bool Dashed = false);
+
+// An entry's head on its own page: its picture across a wide rounded panel (a banner covering it, or an icon floating on
+// a glow: Picture.Floating), darkened from the left and the foot; at the foot its pills, the title and one line in Mono
+// (when it happened; `lineTooltip` says what kind of time it is). `edge` draws the border the way the timeline draws the
+// entry's dot: Window dashed, Imported dotted (in `edgeColor`), else the card's hairline. Rises in.
+public static class StoryHead
+{
+    public const float DefaultHeight = 200f;
+
+    public static void Draw(string id, PictureDrawer? picture, IReadOnlyList<HeadPill> pills, string title, string? line, string? lineTooltip = null,
+        TimelineNode edge = TimelineNode.Exact, uint edgeColor = 0, float height = DefaultHeight)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var w = ImGui.GetContentRegionAvail().X;
+        var h = S(height);
+        var dl = ImGui.GetWindowDrawList();
+        var appear = Motion.Appear(id + "##in");
+        var min = p + new Vector2(0, (1f - appear) * S(Motion.EnterOffset));
+        var max = min + new Vector2(w, h);
+        var r = S(Card.Radius + 8);
+
+        dl.AddRectFilled(min, max, Fade(Nav), r);
+        if (picture is not null)
+        {
+            dl.PushClipRect(min, max, true);
+            picture(dl, min, max);
+            dl.PopClipRect();
+        }
+        Gradient.Rect(dl, min, max, [new Gradient.Stop(0f, Fade(WithAlpha(Window, 0.92f))), new Gradient.Stop(0.45f, Fade(WithAlpha(Window, 0.55f))),
+            new Gradient.Stop(1f, Fade(WithAlpha(Window, 0.1f)))], r, horizontal: true);
+        Gradient.Rect(dl, new Vector2(min.X, min.Y + h * 0.4f), max, [new Gradient.Stop(0f, Fade(WithAlpha(Window, 0f))),
+            new Gradient.Stop(1f, Fade(WithAlpha(Window, 0.75f)))], r, ImDrawFlags.RoundCornersBottom);
+        var inset = S(1);
+        switch (edge)
+        {
+            case TimelineNode.Window:
+                Ui.DrawDashedRect(dl, min + new Vector2(inset), max - new Vector2(inset), edgeColor == 0 ? WithAlpha(Muted, 0.6f) : edgeColor, r);
+                break;
+            case TimelineNode.Imported:
+                Ui.DrawDottedRect(dl, min + new Vector2(inset), max - new Vector2(inset), edgeColor == 0 ? WithAlpha(AccentText, 0.7f) : edgeColor, r);
+                break;
+            default:
+                dl.AddRect(min, max, Fade(CardBorder), r);
+                break;
+        }
+
+        // the foot, bottom up: the line, the title, the pills
+        var padX = S(Space.Xl);
+        var x = min.X + padX;
+        var textW = w - padX * 2;
+        var y = max.Y - S(Space.Lg + 4);
+        var gap = S(Space.Sm);
+        if (line is { Length: > 0 })
+        {
+            using (Fonts.PushMono())
+            {
+                var lh = ImGui.GetTextLineHeight();
+                y -= lh;
+                var text = Ui.Fit(line, textW);
+                dl.AddText(new Vector2(x, y), Fade(Fg), text);
+                var ts = ImGui.CalcTextSize(text);
+                if (lineTooltip is { Length: > 0 } && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(new Vector2(x, y), new Vector2(x, y) + ts))
+                {
+                    using (Fonts.PushBody())
+                    {
+                        ImGui.SetTooltip(lineTooltip);
+                    }
+                }
+            }
+            y -= gap;
+        }
+        using (Fonts.PushTitle())
+        {
+            y -= ImGui.GetTextLineHeight();
+            dl.AddText(new Vector2(x, y), Fade(Fg), Ui.Fit(title, textW));
+        }
+        if (pills.Count > 0)
+        {
+            float pillH;
+            using (Fonts.PushSmallStrong())
+            {
+                pillH = ImGui.GetTextLineHeight() + S(6);
+            }
+            y -= gap + pillH;
+            var px = x;
+            foreach (var pill in pills)
+            {
+                var at = new Vector2(px, y);
+                px = pill.Dashed ? Badge.DrawDashedAt(dl, at, pill.Text, roomy: true)
+                    : pill.Color != 0 ? Badge.DrawAt(dl, at, pill.Text, pill.Color, max.X - padX, roomy: true)
+                    : Badge.DrawAt(dl, at, pill.Text, pill.Tone, max.X - padX, roomy: true);
+                px += S(2);
+            }
+        }
+
+        ImGui.SetCursorScreenPos(p);
+        ImGui.Dummy(new Vector2(w, h));
     }
 }

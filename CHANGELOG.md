@@ -4,6 +4,21 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.36.0 (2026-12-07)
+
+- `PictureCard.Meter`: a card for something worked toward: the picture fading into the card with a tag and an
+  optional state pill on it, then the title, one muted line and a meter with its figure. Lifts on hover, rises in.
+- `Picture.Floating`: an icon floating gently on a soft glow over the Nav ground, filling a wide box the way a banner
+  would (placed with `x` and `y`, softer when `dim`, rounded ground).
+- `Timeline.Month`, `Timeline.PictureRow`, `Timeline.Milestone`, `Timeline.Near` and `Timeline.Dot`: a picture
+  timeline (a month heading with a rule; rows with a wide picture, dashed for a window; a milestone as a card with its
+  banner; a short "around this moment" list), the rail's dot shaped by how sure the time is and coloured by kind.
+- `StoryHead` and `HeadPill`: an entry's head on its own page: its picture across a wide panel with pills, the title
+  and when in Mono; the edge dashed (a window of time) or dotted (a date from elsewhere).
+- `PictureRow.Draw` takes an optional thumbnail size, row height, divider, and a colour and tooltip for the right text.
+- `FilmTile.Draw` takes an optional edge colour and a Mono line.
+- `Badge.Draw(text, color)`: a badge in an app's own tint. `Ui.DrawDottedRect`: a dotted rounded outline.
+
 ## v0.35.0 (2026-12-07)
 
 - `BannerHead`: a page head drawn on a picture: the picture covers a wide rounded panel, darkened from the left and the
