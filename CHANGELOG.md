@@ -4,6 +4,12 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.31.0 (2026-12-06)
+
+- `LinkRow.Draw`: a saved link as a row (tinted icon, name over its site in mono, an external-link mark, a × on
+  hover); returns `LinkRowClick.Open`, `Remove` or `None`.
+- `LeadButton.Draw`: a plain 34 px button that leads somewhere ("Video guides ›"), its icon in its own color.
+
 ## v0.30.0 (2026-12-06)
 
 - `Badge.DrawAt(dl, p, text, uint color, ...)`: a badge in an app's own tint (fill at 16 %), for source tags.
