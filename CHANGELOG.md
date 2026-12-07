@@ -4,6 +4,14 @@ The kit is consumed as a git submodule pinned to a commit or a release tag.
 
 ## Unreleased
 
+## v0.34.0 (2026-12-07)
+
+- `AreaCard`: a card that opens one area of a home page: a picture header with a tag (and an optional overlay), the
+  title with a figure, a meter of one or more `MeterPart`s (with an optional legend), a few `AreaFact`s and the way in
+  at its foot. Lifts on hover, rises in.
+- `AreaStrip`: the same as a wide strip: a picture on the left, a title and caption, a row of short bars (one per
+  thing, each with its tooltip) with a note, and the way in on the right.
+
 ## v0.33.0 (2026-12-07)
 
 - `PageNav.Draw(id, back, trail, title, out crumb, ...)`: a page two levels down shows its trail ("‹ Collections / Mounts /
